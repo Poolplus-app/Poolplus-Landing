@@ -213,11 +213,11 @@ function pintar(){
       d.onclick = () => detenerTecnico(lista[0].tecnico_id, nom, true);
       pie.appendChild(d);
       const b = document.createElement('button');
-      b.className = 'bt pagar';
-      b.textContent = 'Ya le pagué ' + dinero(total) + ' a ' + nom.split(' ')[0];
+      b.className = 'bt';
+      b.textContent = 'Marcar pagado (' + dinero(total) + ')';
       b.onclick = () => marcarPagado(lista[0].tecnico_id, nom, total, aPagar.length, b);
       pie.appendChild(b);
-      pie.insertAdjacentHTML('beforeend', '<small>El viernes 7 a.m. se paga solo por Stripe. "Ya le pagué" es solo para cuando le pagas tú por Zelle.</small>');
+      pie.insertAdjacentHTML('beforeend', '<small>El viernes se paga solo por Stripe. Usa "Marcar pagado" únicamente si ya le pagaste tú directamente desde Stripe.</small>');
     }
     if(detenidas){
       const r = document.createElement('button');
@@ -267,7 +267,7 @@ function filaHTML(f){
 }
 
 async function marcarPagado(tecId, nom, total, n, boton){
-  if(!confirm('¿Ya le pagaste ' + dinero(total) + ' a ' + nom + ' por Stripe o Zelle?\n\nSe marcarán ' + n + ' piscinas como pagadas y él lo verá en su app.')) return;
+  if(!confirm('¿Ya le pagaste ' + dinero(total) + ' a ' + nom + ' directamente desde Stripe?\n\nSe marcarán ' + n + ' piscinas como pagadas, el viernes no se le volverán a pagar y él lo verá en su app.')) return;
   boton.disabled = true;
   const {data, error} = await sb.rpc('pp_marcar_semana_pagada', {p_tecnico: tecId, p_lunes: lunes});
   if(error){ toast('No se pudo registrar: ' + error.message); boton.disabled = false; return; }
