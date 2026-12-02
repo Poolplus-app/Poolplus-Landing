@@ -854,7 +854,7 @@ async function loadBookings(){
   loading.classList.remove('hidden');
   try{
     const url = SUPABASE_URL + '/rest/v1/booking_requests'
-      + '?select=id,full_name,address,city,zip,zip_code,service,service_label,service_date,notes,status,photo_url,completed_at,price,arrival_window,arrival_promised_at,created_at,cancel_pedido_at,cancel_motivo,cancel_resuelto,booking_type,source'
+      + '?select=id,full_name,address,city,zip,zip_code,service,service_label,service_date,notes,status,photo_url,completed_at,price,arrival_window,arrival_promised_at,created_at,cancel_pedido_at,cancel_motivo,cancel_resuelto,booking_type,source,novedad_tipo'
       + '&order=created_at.desc'
       + (techId ? '&or=' + encodeURIComponent('(assigned_technician_id.eq.' + techId + ',assigned_technician.eq."' + String(techName || '').replace(/"/g,'') + '")') : '');
     const res = await fetch(url,{headers: authHeaders()});
@@ -1269,7 +1269,20 @@ function abrirFicha(id){
         + (r.cancel_motivo ? '<br><span style="color:var(--gray)">Motivo: ' + esc(r.cancel_motivo) + '</span>' : '');
       acc.appendChild(bN); acc.appendChild(av);
     }else{
-      acc.appendChild(bC); acc.appendChild(bN); acc.appendChild(bR);
+      acc.appendChild(bC); acc.appendChild(bN);
+      // 1 dic 2026: puerta cerrada. Se avisa con foto de la puerta; la visita NO se cierra
+      if(r.novedad_tipo === 'sin_acceso'){
+        const av2 = document.createElement('div');
+        av2.className = 'en-revision';
+        av2.innerHTML = '<b>Avisaste que no pudiste entrar.</b> Administración ya está enterada y va a llamar al cliente. Cuando puedas hacer el servicio, ciérralo normal con la foto de la piscina.';
+        acc.appendChild(av2);
+      }else{
+        const bS = document.createElement('button');
+        bS.className = 'btn btn-nav'; bS.textContent = 'No pude entrar (puerta cerrada)';
+        bS.onclick = ()=> ppSinAcceso(r, bS);
+        acc.appendChild(bS);
+      }
+      acc.appendChild(bR);
       const bX = document.createElement('button');
       bX.className = 'btn-cancelar'; bX.textContent = 'Pedir cancelación de este servicio';
       bX.onclick = ()=> pedirCancelacion(acc, r, bX);
@@ -1324,6 +1337,45 @@ function cerrarFicha(){
 // y no se puede completar; administración la aprueba o la rechaza desde el panel.
 // Nada se borra: queda quién la pidió, el motivo y quién decidió.
 function enRevision(r){ return !!(r && r.cancel_pedido_at && !r.cancel_resuelto); }
+/* 1 dic 2026: SIN ACCESO (puerta cerrada). El técnico toma una foto de la puerta (solo cámara, con fecha,
+   hora y dirección estampadas), escribe una nota opcional y se guarda como novedad "sin_acceso".
+   A administración le llega un correo al instante para llamar al cliente. La visita queda abierta. */
+function ppSinAcceso(r, boton){
+  let inp = document.getElementById('ppSinAccesoFoto');
+  if(!inp){
+    inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+    inp.id = 'ppSinAccesoFoto'; inp.className = 'hidden';
+    document.body.appendChild(inp);
+  }
+  inp.value = '';
+  inp.onchange = (ev)=>{
+    const file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    const previo = currentBooking; currentBooking = r;
+    comprimirFoto(file, async (dataUrl)=>{
+      currentBooking = previo;
+      const nota = (window.prompt('¿Algo que debamos saber? (opcional, por ejemplo: reja con candado, nadie en casa)') || '').trim();
+      boton.disabled = true; boton.textContent = 'Avisando…';
+      try{
+        const res = await fetch(SUPABASE_URL + '/functions/v1/reportar-novedad', {
+          method:'POST', headers: authHeaders(),
+          body: JSON.stringify({booking_id: r.id, tipo: 'sin_acceso', nota: nota || 'Puerta cerrada, no pude entrar', foto_base64: dataUrl.split(',')[1]})
+        });
+        const j = await res.json().catch(()=> ({}));
+        if(!res.ok || !j.ok) throw new Error(j.error || res.status);
+        r.novedad_tipo = 'sin_acceso';
+        showToast('Listo. Le avisamos a administración para que llame al cliente.');
+        abrirFicha(r.id);
+      }catch(e){
+        boton.disabled = false; boton.textContent = 'No pude entrar (puerta cerrada)';
+        showToast('No se pudo avisar. Revisa la señal e inténtalo de nuevo.');
+      }
+    });
+  };
+  inp.click();
+}
+
 function pedirCancelacion(acc, r, boton){
   boton.classList.add('hidden');
   const c = document.createElement('div');
