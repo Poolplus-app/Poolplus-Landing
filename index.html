@@ -762,8 +762,8 @@ async function submitSubscription(){
   var notes=document.getElementById('subNotes').value.trim();
   var err=document.getElementById('subError');
   err.style.display='none';
-  if(!name||!email||!address||!zip){
-    err.textContent='Please fill in your name, email, pool address and ZIP.';
+  if(!name||!email||!phone||!address||!zip){
+    err.textContent='Please fill in your name, email, phone, pool address and ZIP.';
     err.style.display='block';return;
   }
   var malo=ppDatosBasura({name:name,email:email,phone:phone,address:address,zip:zip});
