@@ -1294,7 +1294,7 @@ function openClientModal(id){
 let APPS = [];
 let appFilter = "pending";
 
-const DOC_LABELS = {id:"ID / Documento",lic:"Licencia CPO",ins:"Seguro",wc:"Workers' Comp"};
+const DOC_LABELS = {id:"ID / Documento",w9:"Formulario W-9",lic:"Licencia CPO",ins:"Seguro",wc:"Workers' Comp"};
 const APP_STATUS = {
   pending: {label:"Pendiente", color:"#f59e0b", bg:"#f59e0b20"},
   approved:{label:"Aprobada",  color:"#10b981", bg:"#10b98120"},
@@ -1309,35 +1309,33 @@ function setAppFilter(f,btn){
 }
 
 async function aprobarApp(id){
+  // 15 dic 2026: la aprobación la hace el servidor (función aprobar-tecnico): crea la cuenta, asigna la empresa y manda el correo de bienvenida
   const app = APPS.find(a=>a.id===id);
   if(!app) return;
-
-  // 1. Actualizar en Supabase
-  const{error} = await sb.from('technician_applications')
-    .update({status:'approved', approved_at: new Date().toISOString()})
-    .eq('id', id);
-
-  if(error){ showToast('Error actualizando Supabase','#ef4444'); return; }
-
-  // 2. Crear cuenta en Supabase Auth para el técnico
-  const tempPassword = Math.random().toString(36).slice(-8)+'A1!';
-  const{data:authData, error:authError} = await sb.auth.admin?.createUser?.({
-    email: app.email,
-    password: tempPassword,
-    email_confirm: true
-  }) || {};
-
-  // 3. Generar link de onboarding de Stripe Connect
-  // (requiere backend — mostramos el link manual por ahora)
-  const stripeOnboardUrl = `https://connect.stripe.com/setup/e/acct_placeholder/onboard`;
-
-  // 4. Actualizar estado local
-  APPS=APPS.map(a=>a.id===id?{...a,status:"approved"}:a);
-
-  // 5. Mostrar modal con info para enviar al técnico
-  showApprovalModal(app, tempPassword);
-  updateAppBadge();
-  renderApps();
+  if(!confirm('¿Aprobar a '+app.fname+' '+app.lname+' ('+app.email+')?\n\nSe le crea la cuenta y le llega el correo de bienvenida.')) return;
+  let empresa=null;
+  try{
+    const r=await sb.rpc('rutas_admin_empresas');
+    for(const e of (r.data||[])){ if(confirm('¿'+app.fname+' va a trabajar piscinas de '+e.nombre+'?\n\nAceptar = sí · Cancelar = no')){ empresa=e.id; break; } }
+  }catch(e){}
+  try{
+    const s=(await sb.auth.getSession()).data.session;
+    if(!s) throw new Error('La sesión del panel se venció. Recarga la página y vuelve a entrar.');
+    const r=await fetch(SUPABASE_URL+'/functions/v1/aprobar-tecnico',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':SUPABASE_KEY},body:JSON.stringify({solicitud_id:id,empresa_id:empresa})});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(!r.ok||j.error) throw new Error(j.error||('error '+r.status));
+    APPS=APPS.map(a=>a.id===id?{...a,status:"approved"}:a);
+    updateAppBadge(); renderApps();
+    alert(app.fname+' quedó aprobado'+(j.empresa?' y asignado a '+j.empresa:'')+'.\n\nCuenta: '+(j.cuenta==='ya_existia'?'ya existía':'creada')+'\nCorreo de bienvenida: '+(j.correo==='enviado'?'enviado a '+j.email:'NO se pudo enviar ('+j.correo+')'));
+  }catch(e){ alert('No se pudo aprobar: '+e.message); }
+}
+async function ppVerDoc(id,k){
+  const app=APPS.find(a=>a.id===id); const ruta=app&&app.rutas&&app.rutas[k];
+  if(!ruta) return;
+  const w=window.open('about:blank','_blank');
+  const r=await sb.storage.from('tecnicos-docs').createSignedUrl(ruta,300);
+  if(r.error||!r.data){ if(w) w.close(); alert('No se pudo abrir el documento.'); return; }
+  if(w) w.location=r.data.signedUrl; else location.href=r.data.signedUrl;
 }
 
 function showApprovalModal(app, tempPass){
@@ -1409,22 +1407,23 @@ function renderApps(){
     const sm=APP_STATUS[a.status]||{label:"Desconocido",color:"#64748b",bg:"#64748b20"};
     const docsHtml=Object.entries(a.docs).filter(([k])=>k!=="wc"||a.docs.wc!=="none").map(([k,v])=>{
       if(v==="none") return "";
-      const m=v==="uploaded"?{icon:"✅",color:"#10b981"}:v==="missing"?{icon:"⚠️",color:"#f59e0b"}:{icon:"—",color:"#4d6788"};
+      const m=v==="uploaded"?{icon:"✅",color:"#10b981"}:v==="missing"?{icon:"⚠️",color:"#f59e0b"}:v==="pending"?{icon:"⏳",color:"#f59e0b"}:{icon:"—",color:"#4d6788"};
+      const txt=v==="uploaded"?(a.rutas&&a.rutas[k]?`<a href="#" onclick="ppVerDoc('${a.id}','${k}');return false" style="color:${m.color}">Ver</a>`:"Cargado"):v==="pending"?"Pendiente (3 meses para subirlo)":"Faltante";
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid #ffffff08">
         <span style="font-size:12px;color:var(--muted)">${DOC_LABELS[k]}</span>
-        <span style="font-size:12px;font-weight:600;color:${m.color}">${m.icon} ${v==="uploaded"?"Cargado":"Faltante"}</span>
+        <span style="font-size:12px;font-weight:600;color:${m.color}">${m.icon} ${txt}</span>
       </div>`;
     }).join("");
 
-    const allDocsOk=["id","lic","ins"].every(k=>a.docs[k]==="uploaded");
-    const docsWarning=!allDocsOk?`<div style="background:#f59e0b10;border:1px solid #f59e0b30;border-radius:8px;padding:8px 12px;font-size:12px;color:#f59e0b;margin-top:8px">⚠️ Faltan documentos obligatorios — no se puede aprobar hasta completarlos.</div>`:"";
+    const allDocsOk=a.docs.id==="uploaded";
+    const docsWarning=!allDocsOk?`<div style="background:#f59e0b10;border:1px solid #f59e0b30;border-radius:8px;padding:8px 12px;font-size:12px;color:#f59e0b;margin-top:8px">⚠️ Falta el documento de identidad — no se puede aprobar sin él.</div>`:"";
 
     const actions=a.status==="pending"?`
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="btn btn-danger" style="flex:1;padding:9px" onclick="rechazarApp('${a.id}')">❌ Rechazar</button>
         <button class="btn btn-success" style="flex:2;padding:9px" ${!allDocsOk?"disabled title='Faltan documentos'":""} onclick="aprobarApp('${a.id}')">✅ Aprobar y crear credenciales</button>
       </div>`:
-      a.status==="approved"?`<div style="margin-top:12px;font-size:12px;color:#10b981">✅ Aprobada · Credenciales enviadas por correo</div>`:
+      a.status==="approved"?`<div style="margin-top:12px;font-size:12px;color:#10b981">✅ Aprobada · Correo de bienvenida enviado</div>`:
       `<div style="margin-top:12px;font-size:12px;color:#ef4444">❌ Rechazada${a.notes?" — "+a.notes:""}</div>`;
 
     return `<div class="card" style="padding:20px;margin-bottom:14px;border-left:3px solid ${sm.color}">
@@ -1520,12 +1519,15 @@ async function cargarDatosReales(){
         exp:(a.experience_years!=null?a.experience_years+' anos':'—'), plate:'—',
         status:a.status||'pending',
         date:a.created_at?new Date(a.created_at).toLocaleDateString('es-US',{day:'numeric',month:'short',year:'numeric'}):'—',
+        // 15 dic 2026: rutas reales de los documentos en el depósito privado tecnicos-docs
         docs:{
-          id:a.license_url?'uploaded':'missing',
+          id:(a.id_doc_url||a.license_url)?'uploaded':'missing',
+          w9:a.w9_url?'uploaded':'pending',
           lic:a.cpo_url?'uploaded':'missing',
           ins:a.insurance_url?'uploaded':'missing',
-          wc:a.has_workers_comp?'uploaded':'none'
+          wc:(a.workers_comp_url||a.has_workers_comp)?'uploaded':'none'
         },
+        rutas:{id:a.id_doc_url||a.license_url||null,w9:a.w9_url||null,lic:a.cpo_url||null,ins:a.insurance_url||null,wc:a.workers_comp_url||null},
         notes:a.notes||''
       };
     });
