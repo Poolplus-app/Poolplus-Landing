@@ -214,7 +214,7 @@ function pintarFicha(){
     +(f.activa?'<button class="btn rojo" id="act">Inactivar piscina</button>':'<button class="btn verde" id="act">Reactivar piscina</button>')
     +'<div class="err" id="aer"></div></div>';
   var feq=f.fotos_equipo||[];
-  pisc+='<div class="sec"><h3>Equipos ('+feq.length+')</h3><div class="sub">Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>'
+  contacto+='<div class="sec"><h3>Equipos de la piscina ('+feq.length+')</h3><div class="sub">Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>'
     +(feq.length?'<div class="eq">'+feq.map(function(u,i){return '<div class="ft"><img src="'+esc(u)+'" data-src="'+esc(u)+'"><button class="x" data-i="'+i+'" aria-label="Quitar">×</button></div>'}).join('')+'</div>':'')
     +'<button class="btn" id="addeq">Agregar foto de equipo</button><input type="file" id="feq" accept="image/*" multiple style="display:none"><div class="err" id="eqer"></div></div>';
   var vis=f.visitas||[], hechas=vis.filter(function(v){return v.estado==='cerrada'});
