@@ -1294,7 +1294,7 @@ function openClientModal(id){
 let APPS = [];
 let appFilter = "pending";
 
-const DOC_LABELS = {id:"ID / Documento",w9:"Formulario W-9",lic:"Licencia CPO",ins:"Seguro",wc:"Workers' Comp"};
+const DOC_LABELS = {id:"Licencia de conducir",w9:"Formulario W-9",lic:"Licencia CPO",ins:"Seguro",wc:"Workers' Comp"};
 const APP_STATUS = {
   pending: {label:"Pendiente", color:"#f59e0b", bg:"#f59e0b20"},
   approved:{label:"Aprobada",  color:"#10b981", bg:"#10b98120"},
@@ -1416,7 +1416,7 @@ function renderApps(){
     }).join("");
 
     const allDocsOk=a.docs.id==="uploaded";
-    const docsWarning=!allDocsOk?`<div style="background:#f59e0b10;border:1px solid #f59e0b30;border-radius:8px;padding:8px 12px;font-size:12px;color:#f59e0b;margin-top:8px">⚠️ Falta el documento de identidad — no se puede aprobar sin él.</div>`:"";
+    const docsWarning=!allDocsOk?`<div style="background:#f59e0b10;border:1px solid #f59e0b30;border-radius:8px;padding:8px 12px;font-size:12px;color:#f59e0b;margin-top:8px">⚠️ Falta la licencia de conducir — no se puede aprobar sin ella.</div>`:"";
 
     const actions=a.status==="pending"?`
       <div style="display:flex;gap:8px;margin-top:14px">

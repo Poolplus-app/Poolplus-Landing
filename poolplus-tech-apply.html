@@ -213,7 +213,7 @@ select option{background:#0f1e33;}
       <div class="card-sub">Necesitamos verificar tu identidad y licencias antes de activar tu cuenta. Todos los documentos se revisan en 24–48 horas.</div>
 
       <div class="field">
-        <label>Documento de identidad (Driver's License o ID)</label>
+        <label>Licencia de conducir <span style="color:#ef4444;font-weight:600">(obligatoria)</span></label>
         <div class="upload-box" id="box-id" onclick="fakeUpload('box-id','file-id','id-label')">
           <i>📄</i>
           <div class="up-label" id="id-label">Toca para subir · <span>Seleccionar archivo</span></div>
@@ -354,7 +354,7 @@ function goStep(n) {
 
   // 15 dic 2026: el ID es obligatorio; el W-9 se puede subir después (hay 3 meses desde la aprobación)
   if (n === 3 && currentStep === 2) {
-    if (!(document.getElementById('file-id').files||[]).length) { alert('Falta subir el documento de identidad.'); return; }
+    if (!(document.getElementById('file-id').files||[]).length) { alert('Falta subir tu licencia de conducir. Es obligatoria para continuar.'); return; }
   }
 
   // Validación paso 3 — resumen
@@ -440,7 +440,7 @@ async function submitApp() {
       const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
       const ruta = 'solicitudes/' + id + '/' + k + '.' + ext;
       const up = await sb.storage.from('tecnicos-docs').upload(ruta, f, { contentType: f.type || undefined });
-      if (up.error) throw new Error('No se pudo subir ' + (k==='w9'?'el W-9':k==='id'?'el documento de identidad':'un documento') + '. Revisa tu conexión e inténtalo otra vez.');
+      if (up.error) throw new Error('No se pudo subir ' + (k==='w9'?'el W-9':k==='id'?'la licencia de conducir':'un documento') + '. Revisa tu conexión e inténtalo otra vez.');
       rutas[k] = ruta;
     }
     const expTxt = document.getElementById('experience').value;
