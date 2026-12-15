@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de empresa · PoolPlus</title>
+<meta name="theme-color" content="#0B2545">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<link rel="icon" href="/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2545;--marca:#0B2545;--turq:#1E88C8;--txt:#0F172A;--gris:#6B7280;--linea:#E5EAF2;--papel:#F5F9FC;--verde:#16A34A;--ambar:#854F0B}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--papel);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px}
+a{color:var(--turq)}
+.top{background:var(--marca);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}
+.marca{display:flex;align-items:center;gap:10px}
+.marca .nom{font-weight:800;font-size:20px;letter-spacing:-.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marca select{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px;font-size:14px;max-width:60%}
+.marca select option{color:#000}
+.salir{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
+.buscar{margin-top:10px;position:relative}
+.buscar input{width:100%;padding:12px 40px 12px 14px;border-radius:12px;border:none;font-size:16px;color:var(--txt)}
+.buscar .lim{position:absolute;right:6px;top:6px;width:32px;height:32px;border:none;background:none;font-size:20px;color:var(--gris)}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.chip{flex:none;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.chip.on{background:#fff;color:var(--marca);border-color:#fff}
+.res{padding:10px 16px 0;font-size:13px;color:var(--gris)}
+.lista{padding:8px 12px 24px;display:flex;flex-direction:column;gap:8px}
+.card{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.card:active{background:#EEF4FA}
+.punto{width:10px;height:10px;border-radius:50%;background:var(--verde);flex:none}
+.card.off{opacity:.65}.card.off .punto{background:#9CA3AF}
+.cli{font-weight:600;font-size:15px}
+.dir{font-size:13px;color:var(--gris);margin-top:2px}
+.meta{font-size:12px;color:var(--navy);margin-top:4px;font-weight:500}
+.flecha{margin-left:auto;color:#CBD5E1;font-size:22px;flex:none}
+.vacio{text-align:center;color:var(--gris);padding:40px 16px}
+.ficha{padding:0 0 30px}
+.fhead{background:#fff;border-bottom:1px solid var(--linea);padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+.fhead button{border:1px solid var(--linea);background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;color:var(--navy);font-weight:600}
+.fhead .t{font-weight:800;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{background:#fff;border:1px solid var(--linea);border-radius:12px;margin:12px;padding:14px}
+.sec h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gris)}
+.dato{display:flex;gap:10px;padding:6px 0;border-top:1px solid #F1F5F9;font-size:14px}
+.dato:first-of-type{border-top:none}
+.dato .k{color:var(--gris);width:96px;flex:none}
+.dato .v{flex:1;min-width:0;word-break:break-word}
+.nota{margin-top:8px;font-size:14px;color:var(--ambar);background:#FAEEDA;border-radius:8px;padding:8px 10px}
+.estado{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.estado.act{background:#DCFCE7;color:#166534}.estado.ina{background:#F3F4F6;color:#374151}
+.btn{display:block;width:100%;text-align:center;border-radius:10px;padding:12px;font-size:15px;font-weight:600;border:1px solid var(--linea);background:#fff;color:var(--navy);margin-top:12px}
+.btn.rojo{color:#B91C1C;border-color:#FCA5A5}.btn.verde{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn:disabled{opacity:.5}
+.vis{border-top:1px solid #F1F5F9;padding:10px 0}
+.vis:first-of-type{border-top:none;padding-top:0}
+.vis .f{font-weight:600;font-size:14px;text-transform:capitalize}
+.vis .s{font-size:12px;color:var(--gris);margin-top:2px}
+.vis .n{font-size:13px;margin-top:4px}
+.fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fotos img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--linea)}
+.login{max-width:380px;margin:50px auto;padding:24px;background:#fff;border:1px solid var(--linea);border-radius:16px}
+.login h2{margin:0 0 4px;color:var(--navy)}
+.login p{margin:0;color:var(--gris);font-size:14px}
+.login input{width:100%;padding:12px;border:1px solid var(--linea);border-radius:10px;font-size:16px;margin-top:6px}
+.login label{display:block;font-size:13px;color:var(--gris);margin-top:14px}
+.login .btn{background:var(--turq);border-color:var(--turq);color:#fff}
+.err{color:#A32D2D;font-size:13px;margin-top:10px}
+.pie{text-align:center;font-size:11px;color:var(--gris);padding:18px 16px 30px}
+.pwr{display:flex;align-items:center;justify-content:center;gap:6px}.pw{font-size:13px;color:var(--gris)}.pwi{width:22px;height:22px}.pwn{font-size:18px;font-weight:800;letter-spacing:-.035em;color:#0B1120}.pwn b{color:var(--turq);font-weight:800}
+.visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}
+.visor img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// 15 dic 2026: panel de empresa del servicio de rutas. Cada empresa ve solo lo suyo; el dueño de PoolPlus puede ver todas.
+var SB='https://sshbhmfsjyddynfwerpk.supabase.co', KEY='sb_publishable_WHp-542LjbsEAeHgdYHg-g_CUFmVEEi';
+var LS='pp_emp_session', LSE='pp_emp_actual';
+var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, OCUP=false, ERR='';
+var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+var FREC={semanal:'Semanal',quincenal:'Quincenal',mensual:'Mensual'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function soloNum(s){return String(s||'').replace(/\D/g,'')}
+function fechaCorta(ymd){if(!ymd)return '';var p=String(ymd).slice(0,10).split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('es-US',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function fechaLarga(ymd){var p=String(ymd).slice(0,10).split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('es-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function hora(iso){return iso?new Date(iso).toLocaleTimeString('es-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}):''}
+function fechaIso(iso){return iso?new Date(iso).toLocaleDateString('es-US',{day:'numeric',month:'long',year:'numeric',timeZone:'America/New_York'}):''}
+
+function leer(){try{var s=JSON.parse(localStorage.getItem(LS)||'null');S=(s&&s.a)?s:null}catch(e){S=null}}
+function guardar(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function salir(){S=null;EMPS=[];EMP=null;PISC=[];FICHA=null;try{localStorage.removeItem(LS)}catch(e){}pintar()}
+async function entrar(email,clave){var r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:clave})});var j=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');S={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:j.user.email};guardar()}
+async function renovar(){var r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.r})});var j=await r.json();if(!r.ok){salir();throw new Error('Tu sesión venció, vuelve a entrar')}S.a=j.access_token;S.r=j.refresh_token;S.x=Date.now()+j.expires_in*1000;guardar()}
+async function tok(){if(!S)throw new Error('Sin sesión');if(Date.now()>S.x-60000)await renovar();return S.a}
+async function rpc(n,args,otra){var t=await tok();var r=await fetch(SB+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(r.status===401&&!otra){await renovar();return rpc(n,args,true)}var j=await r.json();if(!r.ok)throw new Error(j.message||'Error de conexión');return j}
+
+async function iniciar(){
+  leer(); if(!S) return pintar();
+  try{
+    EMPS=await rpc('rutas_admin_empresas');
+    if(!EMPS.length){ERR='Tu usuario no tiene acceso a ninguna empresa. Pídele acceso a PoolPlus.';return pintar()}
+    var guard=''; try{guard=localStorage.getItem(LSE)||''}catch(e){}
+    EMP=EMPS.find(function(e){return e.id===guard})||EMPS[0];
+    await cargar();
+  }catch(e){ERR=e.message;pintar()}
+}
+async function cargar(){
+  document.documentElement.style.setProperty('--marca',EMP.color||'#0B2545');
+  document.title=EMP.nombre+' · Panel';
+  PISC=await rpc('rutas_admin_piscinas',{p_empresa:EMP.id});
+  pintar();
+}
+async function cambiarEmp(id){EMP=EMPS.find(function(e){return e.id===id});try{localStorage.setItem(LSE,id)}catch(e){}FICHA=null;Q='';await cargar()}
+
+function filtrados(){
+  var q=norm(Q).trim(), qn=soloNum(Q);
+  return PISC.filter(function(p){
+    if(FILTRO==='activa'&&!p.activa)return false;
+    if(FILTRO==='inactiva'&&p.activa)return false;
+    if(!q)return true;
+    var txt=norm([p.nombre,p.direccion,p.ciudad,p.zip,p.email,p.tecnico].join(' '));
+    if(q.split(/\s+/).every(function(w){return txt.indexOf(w)>=0}))return true;
+    return qn.length>=3&&soloNum(p.telefono).indexOf(qn)>=0;
+  });
+}
+function lineaRuta(p){return [p.tecnico||'Sin técnico', (p.dia!=null?DIAS[p.dia]:''), FREC[p.frecuencia]||p.frecuencia||''].filter(Boolean).join(' · ')}
+
+function pie(){return '<div class="pie"><div class="pwr"><span class="pw">Powered by</span><img class="pwi" src="/brand/favicon.svg" alt=""><span class="pwn">Pool<b>Plus</b></span></div></div>'}
+
+function pintar(){
+  var app=document.getElementById('app');
+  if(!S){
+    app.innerHTML='<div class="login"><h2>Panel de empresa</h2><p>Entra con el correo que tiene acceso a tu empresa.</p>'
+      +'<label>Correo</label><input id="em" type="email" autocomplete="username">'
+      +'<label>Contraseña</label><input id="cl" type="password" autocomplete="current-password">'
+      +'<button class="btn" id="go">Entrar</button><div class="err" id="er">'+esc(ERR)+'</div></div>'+pie();
+    document.getElementById('go').onclick=async function(){var b=this;b.disabled=true;ERR='';try{await entrar(document.getElementById('em').value.trim(),document.getElementById('cl').value);await iniciar()}catch(e){ERR=e.message;b.disabled=false;document.getElementById('er').textContent=ERR}};
+    document.getElementById('cl').onkeydown=function(e){if(e.key==='Enter')document.getElementById('go').click()};
+    return;
+  }
+  if(!EMP){app.innerHTML='<div class="vacio">'+(ERR?esc(ERR)+'<br><br><button class="btn" onclick="salir()">Salir</button>':'Cargando…')+'</div>';return}
+  if(FICHA)return pintarFicha();
+  var nAct=PISC.filter(function(p){return p.activa}).length, nIna=PISC.length-nAct;
+  var sel=EMPS.length>1?'<select onchange="cambiarEmp(this.value)">'+EMPS.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===EMP.id?' selected':'')+'>'+esc(e.nombre)+'</option>'}).join('')+'</select>':'';
+  app.innerHTML='<div class="top"><div class="marca"><div class="nom">'+esc(EMP.nombre)+'</div>'+sel+'<button class="salir" onclick="salir()">Salir</button></div>'
+    +'<div class="buscar"><input id="q" type="search" placeholder="Buscar nombre, dirección, teléfono…" value="'+esc(Q)+'" autocomplete="off"><button class="lim" id="lim" aria-label="Borrar">×</button></div>'
+    +'<div class="chips">'
+    +'<button class="chip'+(FILTRO==='activa'?' on':'')+'" data-f="activa">Activas ('+nAct+')</button>'
+    +'<button class="chip'+(FILTRO==='inactiva'?' on':'')+'" data-f="inactiva">Inactivas ('+nIna+')</button>'
+    +'<button class="chip'+(FILTRO==='todas'?' on':'')+'" data-f="todas">Todas ('+PISC.length+')</button>'
+    +'</div></div><div class="res" id="res"></div><div class="lista" id="lista"></div>'+pie();
+  var qi=document.getElementById('q');
+  qi.oninput=function(){Q=qi.value;pintarLista()};
+  document.getElementById('lim').onclick=function(){Q='';qi.value='';pintarLista();qi.focus()};
+  app.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){FILTRO=b.dataset.f;pintar()}});
+  pintarLista();
+}
+function pintarLista(){
+  var l=filtrados();
+  document.getElementById('res').textContent=l.length+(l.length===1?' piscina':' piscinas');
+  document.getElementById('lista').innerHTML=l.length?l.map(function(p){
+    return '<div class="card'+(p.activa?'':' off')+'" data-id="'+p.id+'"><span class="punto"></span><div style="min-width:0">'
+      +'<div class="cli">'+esc(p.nombre)+'</div><div class="dir">'+esc([p.direccion,p.ciudad].filter(Boolean).join(', '))+'</div>'
+      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div></div><span class="flecha">›</span></div>';
+  }).join(''):'<div class="vacio">'+(Q?'No hay piscinas que coincidan con "'+esc(Q)+'".':'No hay piscinas en esta lista.')+'</div>';
+  document.querySelectorAll('#lista .card').forEach(function(c){c.onclick=function(){abrir(c.dataset.id)}});
+}
+
+async function abrir(id){
+  FICHA={cargando:true};pintarFicha();window.scrollTo(0,0);
+  try{FICHA=await rpc('rutas_admin_ficha',{p_piscina:id})}catch(e){FICHA={error:e.message}}
+  pintarFicha();
+}
+function cerrarFicha(){FICHA=null;pintar()}
+function dato(k,v){return v?'<div class="dato"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>':''}
+function pintarFicha(){
+  var app=document.getElementById('app'), f=FICHA;
+  var head='<div class="fhead"><button onclick="cerrarFicha()">‹ Lista</button><div class="t">'+esc(f.nombre||'')+'</div></div>';
+  if(f.cargando){app.innerHTML=head+'<div class="vacio">Cargando…</div>';return}
+  if(f.error){app.innerHTML=head+'<div class="vacio">'+esc(f.error)+'</div>';return}
+  var dirFull=[f.direccion,f.ciudad,f.zip].filter(Boolean).join(', ');
+  var mails=String(f.email||'').split(',').map(function(s){return s.trim()}).filter(Boolean);
+  var contacto='<div class="sec"><h3>Contacto</h3>'
+    +dato('Cliente',esc(f.nombre))
+    +dato('Teléfono',f.telefono?'<a href="tel:'+soloNum(f.telefono)+'">'+esc(f.telefono)+'</a>':'')
+    +dato('Correo',mails.map(function(m){return '<a href="mailto:'+esc(m)+'">'+esc(m)+'</a>'}).join('<br>'))
+    +dato('Dirección',dirFull?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dirFull)+'">'+esc(dirFull)+'</a>':'')
+    +(f.nota_fija?'<div class="nota">'+esc(f.nota_fija)+'</div>':'')+'</div>';
+  var pisc='<div class="sec"><h3>Piscina</h3>'
+    +dato('Estado',f.activa?'<span class="estado act">Activa</span>':'<span class="estado ina">Inactiva</span>'+(f.inactiva_desde?' desde '+fechaIso(f.inactiva_desde):''))
+    +dato('Técnico',esc(f.tecnico||'Sin técnico'))
+    +dato('Día',f.dia!=null?DIAS[f.dia]:'')
+    +dato('Frecuencia',esc(FREC[f.frecuencia]||f.frecuencia||''))
+    +dato('Precio',f.precio!=null?'$'+Number(f.precio).toLocaleString('en-US')+' al mes':'')
+    +dato('Cliente desde',fechaIso(f.creada))
+    +(f.activa?'<button class="btn rojo" id="act">Inactivar piscina</button>':'<button class="btn verde" id="act">Reactivar piscina</button>')
+    +'<div class="err" id="aer"></div></div>';
+  var vis=f.visitas||[], hechas=vis.filter(function(v){return v.estado==='cerrada'});
+  var hist='<div class="sec"><h3>Historial de visitas ('+hechas.length+' hechas)</h3>'
+    +(vis.length?vis.map(function(v){
+      var est=v.estado==='cerrada'?'Hecha'+(v.cerrada_at?' a las '+hora(v.cerrada_at):''):(v.estado==='pendiente'?'Pendiente':'Cancelada');
+      return '<div class="vis"><div class="f">'+esc(fechaLarga(v.fecha))+'</div><div class="s">'+esc(est)+(v.tecnico?' · '+esc(v.tecnico):'')+(v.reporte?' · reporte enviado':'')+'</div>'
+        +(v.nota?'<div class="n">'+esc(v.nota)+'</div>':'')
+        +((v.fotos||[]).length?'<div class="fotos">'+v.fotos.map(function(u){return '<img loading="lazy" src="'+esc(u)+'" data-src="'+esc(u)+'">'}).join('')+'</div>':'')+'</div>';
+    }).join(''):'<div class="s" style="color:var(--gris)">Todavía no tiene visitas.</div>')+'</div>';
+  app.innerHTML=head+'<div class="ficha">'+contacto+pisc+hist+'</div>'+pie();
+  app.querySelectorAll('.fotos img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
+  document.getElementById('act').onclick=async function(){
+    var b=this, activar=!f.activa;
+    if(!activar){
+      if(!confirm('¿Inactivar a '+f.nombre+'?'))return;
+      if(!confirm('Confirma otra vez: '+f.nombre+' sale de la ruta y deja de generar visitas. El historial se conserva.\n\n¿Seguro?'))return;
+    } else if(!confirm('¿Reactivar a '+f.nombre+'? Vuelve a la ruta de '+(f.tecnico||'su técnico')+' el '+(f.dia!=null?DIAS[f.dia]:'día asignado')+'.'))return;
+    b.disabled=true;
+    try{
+      await rpc('rutas_admin_activar',{p_piscina:f.id,p_activa:activar});
+      PISC=await rpc('rutas_admin_piscinas',{p_empresa:EMP.id});
+      await abrir(f.id);
+    }catch(e){b.disabled=false;document.getElementById('aer').textContent=e.message}
+  };
+}
+iniciar();
+</script>
+</body>
+</html>
