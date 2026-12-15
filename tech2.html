@@ -2604,7 +2604,10 @@ window.addEventListener('online', ()=> setTimeout(()=>{ if(session && document.g
     var b=document.createElement('div');b.id='pp-emp-tabs';
     b.style.cssText='display:flex;gap:4px;padding:6px 12px 0;background:#fff;border-bottom:1px solid #E5EAF2;font-family:Inter,system-ui,sans-serif;position:relative;z-index:50';
     var h='';
-    LISTA.forEach(function(e){h+='<a href="/pro.html" style="padding:8px 12px;font-size:14px;font-weight:600;color:#6B7280;text-decoration:none;border-bottom:3px solid transparent">'+String(e.nombre||'').replace(/[<>&"]/g,'')+'</a>';});
+    // 15 dic 2026: cada empresa muestra cuántas piscinas le faltan hoy (rojo) o si ya terminó (verde)
+    LISTA.forEach(function(e){var nom=String(e.nombre||'').replace(/\s+(Services\s+)?(LLC|Inc\.?)$/i,'').replace(/[<>&"]/g,'');var pill='';
+      if(e.hoy>0)pill=e.pendientes>0?'<span style="margin-left:6px;background:#DC2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px">'+e.pendientes+' hoy</span>':'<span style="margin-left:6px;background:#16A34A;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px">listo</span>';
+      h+='<a href="/pro.html" style="padding:8px 12px;font-size:14px;font-weight:600;color:#6B7280;text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap">'+nom+pill+'</a>';});
     h+='<span style="padding:8px 12px;font-size:14px;font-weight:600;color:#0B2545;border-bottom:3px solid #1E88C8">PoolPlus</span>';
     b.innerHTML=h;document.body.insertBefore(b,document.body.firstChild);
   }
@@ -2614,12 +2617,12 @@ window.addEventListener('online', ()=> setTimeout(()=>{ if(session && document.g
       if(!s||!s.access_token)return;
       var U=(typeof SUPABASE_URL!=='undefined')?SUPABASE_URL:null,K=(typeof ANON_KEY!=='undefined')?ANON_KEY:null;
       if(!U||!K)return;
-      fetch(U+'/rest/v1/rpc/rutas_mis_empresas',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}'})
-        .then(function(r){return r.ok?r.json():null}).then(function(l){if(l&&l.length){LISTA=l;pintarBarra();}}).catch(function(){});
+      fetch(U+'/rest/v1/rpc/rutas_mis_empresas_hoy',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}'})
+        .then(function(r){return r.ok?r.json():null}).then(function(l){if(l&&l.length){LISTA=l;var v=document.getElementById('pp-emp-tabs');if(v)v.remove();pintarBarra();}}).catch(function(){});
     }catch(e){}
   }
   setTimeout(cargar,1500);setTimeout(function(){if(!LISTA)cargar();},6000);
-  setInterval(pintarBarra,3000);
+  setInterval(pintarBarra,3000);setInterval(cargar,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)cargar()});
 })();
 </script>
 </body>
