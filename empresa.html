@@ -73,6 +73,7 @@ a{color:var(--turq)}
 .pie{text-align:center;font-size:11px;color:var(--gris);padding:18px 16px 30px}
 .pwr{display:flex;align-items:center;justify-content:center;gap:6px}.pw{font-size:13px;color:var(--gris)}.pwi{width:22px;height:22px}.pwn{font-size:18px;font-weight:800;letter-spacing:-.035em;color:#0B1120}.pwn b{color:var(--turq);font-weight:800}
 .eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.eq .ft{position:relative}.eq img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--linea);display:block}.eq .x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0F172A;color:#fff;font-size:15px;line-height:20px;padding:0}.sub{font-size:13px;color:var(--gris);margin:-4px 0 10px}
+.falta{display:inline-block;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:600;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:8px}.faltab{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px}
 .visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}
 .visor img{max-width:100%;max-height:100%}
 </style>
@@ -177,7 +178,7 @@ function pintarLista(){
   document.getElementById('lista').innerHTML=l.length?l.map(function(p){
     return '<div class="card'+(p.activa?'':' off')+'" data-id="'+p.id+'"><span class="punto"></span><div style="min-width:0">'
       +'<div class="cli">'+esc(p.nombre)+'</div><div class="dir">'+esc([p.direccion,p.ciudad].filter(Boolean).join(', '))+'</div>'
-      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div>'
+      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div>'+(p.activa&&!p.n_equipo?'<div class="falta">Faltan fotos de equipos</div>':'')
       +'<div class="acc"><button data-t="info">Información</button><button data-t="plan">Plan</button><button data-t="hist">Historial</button></div></div></div>';
   }).join(''):'<div class="vacio">'+(Q?'No hay piscinas que coincidan con "'+esc(Q)+'".':'No hay piscinas en esta lista.')+'</div>';
   document.querySelectorAll('#lista .card').forEach(function(c){c.onclick=function(ev){var t=ev.target.closest('button');abrir(c.dataset.id,t?t.dataset.t:'info')}});
@@ -214,7 +215,7 @@ function pintarFicha(){
     +(f.activa?'<button class="btn rojo" id="act">Inactivar piscina</button>':'<button class="btn verde" id="act">Reactivar piscina</button>')
     +'<div class="err" id="aer"></div></div>';
   var feq=f.fotos_equipo||[];
-  contacto+='<div class="sec"><h3>Equipos de la piscina ('+feq.length+')</h3><div class="sub">Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>'
+  contacto+='<div class="sec"><h3>Equipos de la piscina ('+feq.length+')</h3>'+(feq.length?'<div class="sub">Se toman una sola vez, o cuando se cambian los equipos.</div>':'<div class="faltab"><b>Faltan las fotos de los equipos</b><br>Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>')
     +(feq.length?'<div class="eq">'+feq.map(function(u,i){return '<div class="ft"><img src="'+esc(u)+'" data-src="'+esc(u)+'"><button class="x" data-i="'+i+'" aria-label="Quitar">×</button></div>'}).join('')+'</div>':'')
     +'<button class="btn" id="addeq">Agregar foto de equipo</button><input type="file" id="feq" accept="image/*" multiple style="display:none"><div class="err" id="eqer"></div></div>';
   var vis=f.visitas||[], hechas=vis.filter(function(v){return v.estado==='cerrada'});
@@ -244,13 +245,13 @@ function pintarFicha(){
           lista.push(await subirFoto('equipos/'+f.id+'/'+Date.now()+'_'+i+'.jpg',b));
         }
         await rpc('rutas_admin_fotos_equipo',{p_piscina:f.id,p_fotos:lista});
-        f.fotos_equipo=lista; pintarFicha();
+        f.fotos_equipo=lista; var pp=PISC.find(function(x){return x.id===f.id}); if(pp)pp.n_equipo=lista.length; pintarFicha();
       }catch(e){eqer.style.color='';eqer.textContent=e.message;addeq.disabled=false}
     };
     app.querySelectorAll('.eq .x').forEach(function(x){x.onclick=async function(ev){
       ev.stopPropagation(); if(!confirm('¿Quitar esta foto de equipo?'))return;
       var lista=(f.fotos_equipo||[]).slice(); lista.splice(+x.dataset.i,1);
-      try{await rpc('rutas_admin_fotos_equipo',{p_piscina:f.id,p_fotos:lista});f.fotos_equipo=lista;pintarFicha()}catch(e){eqer.textContent=e.message}
+      try{await rpc('rutas_admin_fotos_equipo',{p_piscina:f.id,p_fotos:lista});f.fotos_equipo=lista;var pq=PISC.find(function(x){return x.id===f.id});if(pq)pq.n_equipo=lista.length;pintarFicha()}catch(e){eqer.textContent=e.message}
     }});
   }
   var bAct=document.getElementById('act'); if(bAct) bAct.onclick=async function(){
