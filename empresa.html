@@ -74,6 +74,7 @@ a{color:var(--turq)}
 .pwr{display:flex;align-items:center;justify-content:center;gap:6px}.pw{font-size:13px;color:var(--gris)}.pwi{width:22px;height:22px}.pwn{font-size:18px;font-weight:800;letter-spacing:-.035em;color:#0B1120}.pwn b{color:var(--turq);font-weight:800}
 .eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.eq .ft{position:relative}.eq img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--linea);display:block}.eq .x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0F172A;color:#fff;font-size:15px;line-height:20px;padding:0}.sub{font-size:13px;color:var(--gris);margin:-4px 0 10px}
 .falta{display:inline-block;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:600;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:8px}.faltab{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.frq{display:flex;gap:6px;margin:8px 0}.frq button,.opc button{flex:1;border:1px solid var(--linea);background:#fff;border-radius:10px;padding:10px 6px;font-size:14px;font-weight:600;color:var(--navy)}.frq button.on,.opc button.on{background:var(--marca);border-color:var(--marca);color:#fff}.opc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.opc button{flex:1 1 45%}.edf{background:var(--papel);border-radius:10px;padding:12px;margin-top:8px}.edf .t{font-size:13px;color:var(--gris);margin-top:6px}
 .visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}
 .visor img{max-width:100%;max-height:100%}
 </style>
@@ -84,7 +85,7 @@ a{color:var(--turq)}
 // 15 dic 2026: panel de empresa del servicio de rutas. Cada empresa ve solo lo suyo; el dueño de PoolPlus puede ver todas.
 var SB='https://sshbhmfsjyddynfwerpk.supabase.co', KEY='sb_publishable_WHp-542LjbsEAeHgdYHg-g_CUFmVEEi';
 var LS='pp_emp_session', LSE='pp_emp_actual';
-var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, TAB='info', OCUP=false, ERR='';
+var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, TAB='info', EDF=null, OCUP=false, ERR='';
 var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var FREC={semanal:'Semanal',quincenal:'Quincenal',mensual:'Mensual'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -136,6 +137,12 @@ function filtrados(){
     return qn.length>=3&&soloNum(p.telefono).indexOf(qn)>=0;
   });
 }
+var ORD=['','primer','segundo','tercer','cuarto'];
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hoyNY(){var s=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function proximos(dia,n){var d=hoyNY(),out=[];while(d.getDay()!==dia)d.setDate(d.getDate()+1);for(var i=0;i<n;i++){out.push(new Date(d));d.setDate(d.getDate()+7)}return out}
+function proxQuincenal(base){if(!base)return null;var p=base.split('-');var b=new Date(+p[0],+p[1]-1,+p[2]),h=hoyNY();while(b<h)b.setDate(b.getDate()+14);return b}
+function textoFrec(f){var dn=f.dia!=null?DIAS[f.dia].toLowerCase():'';if(f.frecuencia==='quincenal'){var q=proxQuincenal(f.fecha_base);return 'Quincenal, cada dos '+dn+(q?' (próxima: '+q.toLocaleDateString('es-US',{weekday:'short',day:'numeric',month:'short'})+')':'')}if(f.frecuencia==='mensual')return 'Mensual, el '+ORD[f.semana_mes||1]+' '+dn+' de cada mes';return 'Semanal, todos los '+dn}
 function lineaRuta(p){return [p.tecnico||'Sin técnico', (p.dia!=null?DIAS[p.dia]:''), FREC[p.frecuencia]||p.frecuencia||''].filter(Boolean).join(' · ')}
 
 function pie(){return '<div class="pie"><div class="pwr"><span class="pw">Powered by</span><img class="pwi" src="/brand/favicon.svg" alt=""><span class="pwn">Pool<b>Plus</b></span></div></div>'}
@@ -190,8 +197,19 @@ async function abrir(id,tab){
   try{FICHA=await rpc('rutas_admin_ficha',{p_piscina:id})}catch(e){FICHA={error:e.message}}
   pintarFicha();
 }
-function cerrarFicha(){FICHA=null;pintar()}
+function cerrarFicha(){FICHA=null;EDF=null;pintar()}
 function dato(k,v){return v?'<div class="dato"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>':''}
+function editorFrec(f){
+  var dn=DIAS[f.dia].toLowerCase(), h='<div class="edf"><div class="frq">';
+  [['semanal','Semanal'],['quincenal','Quincenal'],['mensual','Mensual']].forEach(function(o){h+='<button data-f="'+o[0]+'"'+(EDF.f===o[0]?' class="on"':'')+'>'+o[1]+'</button>'});
+  h+='</div>';
+  if(EDF.f==='semanal')h+='<div class="t">Todos los '+dn+'.</div>';
+  if(EDF.f==='quincenal'){h+='<div class="t">¿Cuándo es la próxima visita? Desde ahí va cada dos semanas.</div><div class="opc">';proximos(f.dia,2).forEach(function(d){var k=ymd(d);h+='<button data-b="'+k+'"'+(EDF.b===k?' class="on"':'')+'>'+d.toLocaleDateString('es-US',{weekday:'short',day:'numeric',month:'short'})+'</button>'});h+='</div>'}
+  if(EDF.f==='mensual'){h+='<div class="t">¿Qué '+dn+' del mes?</div><div class="opc">';[1,2,3,4].forEach(function(n){h+='<button data-s="'+n+'"'+(EDF.s===n?' class="on"':'')+'>'+ORD[n].charAt(0).toUpperCase()+ORD[n].slice(1)+' '+dn+'</button>'});h+='</div>'}
+  var listo=EDF.f==='semanal'||(EDF.f==='quincenal'&&EDF.b)||(EDF.f==='mensual'&&EDF.s);
+  h+='<div style="display:flex;gap:8px"><button class="btn" id="fcan" style="margin-top:8px">Cancelar</button><button class="btn verde" id="fok" style="margin-top:8px"'+(listo?'':' disabled')+'>Guardar</button></div><div class="err" id="fer"></div></div>';
+  return h;
+}
 function pintarFicha(){
   var app=document.getElementById('app'), f=FICHA;
   var head='<div class="fhead"><button onclick="cerrarFicha()">‹ Lista</button><div class="t">'+esc(f.nombre||'')+'</div></div>';
@@ -209,7 +227,8 @@ function pintarFicha(){
     +dato('Estado',f.activa?'<span class="estado act">Activa</span>':'<span class="estado ina">Inactiva</span>'+(f.inactiva_desde?' desde '+fechaIso(f.inactiva_desde):''))
     +dato('Técnico',esc(f.tecnico||'Sin técnico'))
     +dato('Día',f.dia!=null?DIAS[f.dia]:'')
-    +dato('Frecuencia',esc(FREC[f.frecuencia]||f.frecuencia||''))
+    +dato('Frecuencia',esc(textoFrec(f))+(f.activa?' <a href="#" id="cfrec" style="white-space:nowrap">Cambiar</a>':''))
+    +(EDF?editorFrec(f):'')
     +dato('Precio',f.precio!=null?'$'+Number(f.precio).toLocaleString('en-US')+' al mes':'')
     +dato('Cliente desde',fechaIso(f.creada))
     +(f.activa?'<button class="btn rojo" id="act">Inactivar piscina</button>':'<button class="btn verde" id="act">Reactivar piscina</button>')
@@ -230,6 +249,17 @@ function pintarFicha(){
   app.innerHTML=head+tabs+'<div class="ficha">'+(TAB==='plan'?pisc:TAB==='hist'?hist:contacto)+'</div>'+pie();
   app.querySelectorAll('.ftabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;pintarFicha();window.scrollTo(0,0)}});
   app.querySelectorAll('.fotos img, .eq img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
+  var cf=document.getElementById('cfrec'); if(cf) cf.onclick=function(ev){ev.preventDefault();EDF={f:f.frecuencia||'semanal',b:f.frecuencia==='quincenal'&&f.fecha_base?(function(){var q=proxQuincenal(f.fecha_base);return q?ymd(q):null})():null,s:f.semana_mes||null};pintarFicha()};
+  if(EDF){
+    app.querySelectorAll('.edf .frq button').forEach(function(b){b.onclick=function(){EDF.f=b.dataset.f;pintarFicha()}});
+    app.querySelectorAll('.edf [data-b]').forEach(function(b){b.onclick=function(){EDF.b=b.dataset.b;pintarFicha()}});
+    app.querySelectorAll('.edf [data-s]').forEach(function(b){b.onclick=function(){EDF.s=+b.dataset.s;pintarFicha()}});
+    document.getElementById('fcan').onclick=function(){EDF=null;pintarFicha()};
+    document.getElementById('fok').onclick=async function(){var b=this;b.disabled=true;try{
+      await rpc('rutas_admin_frecuencia',{p_piscina:f.id,p_frecuencia:EDF.f,p_fecha_base:EDF.f==='quincenal'?EDF.b:null,p_semana_mes:EDF.f==='mensual'?EDF.s:null});
+      EDF=null; PISC=await rpc('rutas_admin_piscinas',{p_empresa:EMP.id}); await abrir(f.id);
+    }catch(e){b.disabled=false;document.getElementById('fer').textContent=e.message}};
+  }
   var addeq=document.getElementById('addeq');
   if(addeq){
     var inpEq=document.getElementById('feq'), eqer=document.getElementById('eqer');
