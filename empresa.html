@@ -94,7 +94,9 @@ function fechaIso(iso){return iso?new Date(iso).toLocaleDateString('es-US',{day:
 function leer(){try{var s=JSON.parse(localStorage.getItem(LS)||'null');S=(s&&s.a)?s:null}catch(e){S=null}}
 function guardar(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function salir(){S=null;EMPS=[];EMP=null;PISC=[];FICHA=null;try{localStorage.removeItem(LS)}catch(e){}pintar()}
-async function entrar(email,clave){var r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:clave})});var j=await r.json();if(!r.ok)throw new Error('Correo o contraseña incorrectos');S={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:j.user.email};guardar()}
+// 15 dic 2026: entrada con código de 6 números al correo, igual que el panel de PoolPlus (sin contraseña)
+async function pedirCodigo(email){var r=await fetch(SB+'/auth/v1/otp',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,create_user:false})});if(!r.ok){var j={};try{j=await r.json()}catch(e){}throw new Error(r.status===429?'Espera un minuto antes de pedir otro código':'Ese correo no tiene acceso')}}
+async function entrar(email,codigo){var r=await fetch(SB+'/auth/v1/verify',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'email',email:email,token:codigo})});var j=await r.json();if(!r.ok)throw new Error('Ese código no sirve o ya venció. Pide uno nuevo.');S={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:(j.user||{}).email||email};guardar()}
 async function renovar(){var r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.r})});var j=await r.json();if(!r.ok){salir();throw new Error('Tu sesión venció, vuelve a entrar')}S.a=j.access_token;S.r=j.refresh_token;S.x=Date.now()+j.expires_in*1000;guardar()}
 async function tok(){if(!S)throw new Error('Sin sesión');if(Date.now()>S.x-60000)await renovar();return S.a}
 async function rpc(n,args,otra){var t=await tok();var r=await fetch(SB+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(r.status===401&&!otra){await renovar();return rpc(n,args,true)}var j=await r.json();if(!r.ok)throw new Error(j.message||'Error de conexión');return j}
@@ -135,12 +137,16 @@ function pie(){return '<div class="pie"><div class="pwr"><span class="pw">Powere
 function pintar(){
   var app=document.getElementById('app');
   if(!S){
-    app.innerHTML='<div class="login"><h2>Panel de empresa</h2><p>Entra con el correo que tiene acceso a tu empresa.</p>'
-      +'<label>Correo</label><input id="em" type="email" autocomplete="username">'
-      +'<label>Contraseña</label><input id="cl" type="password" autocomplete="current-password">'
-      +'<button class="btn" id="go">Entrar</button><div class="err" id="er">'+esc(ERR)+'</div></div>'+pie();
-    document.getElementById('go').onclick=async function(){var b=this;b.disabled=true;ERR='';try{await entrar(document.getElementById('em').value.trim(),document.getElementById('cl').value);await iniciar()}catch(e){ERR=e.message;b.disabled=false;document.getElementById('er').textContent=ERR}};
-    document.getElementById('cl').onkeydown=function(e){if(e.key==='Enter')document.getElementById('go').click()};
+    var em0='';try{em0=localStorage.getItem('pp_emp_email')||''}catch(e){}
+    app.innerHTML='<div class="login"><h2>Panel de empresa</h2><p>Escribe tu correo y te llega un código de 6 números para entrar.</p>'
+      +'<label>Correo</label><input id="em" type="email" autocomplete="username" value="'+esc(em0)+'">'
+      +'<button class="btn" id="pc">Enviarme el código</button>'
+      +'<div id="caja" style="display:none"><label>Código que llegó a tu correo</label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">'
+      +'<button class="btn" id="go">Entrar</button></div><div class="err" id="er">'+esc(ERR)+'</div></div>'+pie();
+    var er=document.getElementById('er');
+    document.getElementById('pc').onclick=async function(){var b=this,em=document.getElementById('em').value.trim().toLowerCase();er.textContent='';if(!em){er.textContent='Escribe tu correo';return}b.disabled=true;b.textContent='Enviando…';try{await pedirCodigo(em);try{localStorage.setItem('pp_emp_email',em)}catch(e){}document.getElementById('caja').style.display='block';document.getElementById('cd').focus();b.textContent='Reenviar código';er.style.color='#166534';er.textContent='Listo. Revisa tu correo (también en spam).'}catch(e){b.textContent='Enviarme el código';er.style.color='';er.textContent=e.message}b.disabled=false};
+    document.getElementById('go').onclick=async function(){var b=this,cd=document.getElementById('cd').value.replace(/\D/g,'');er.style.color='';er.textContent='';if(cd.length<6){er.textContent='Escribe el código completo';return}b.disabled=true;b.textContent='Entrando…';ERR='';try{await entrar(document.getElementById('em').value.trim().toLowerCase(),cd);await iniciar()}catch(e){ERR='';b.disabled=false;b.textContent='Entrar';er.textContent=e.message}};
+    document.getElementById('cd').onkeydown=function(e){if(e.key==='Enter')document.getElementById('go').click()};
     return;
   }
   if(!EMP){app.innerHTML='<div class="vacio">'+(ERR?esc(ERR)+'<br><br><button class="btn" onclick="salir()">Salir</button>':'Cargando…')+'</div>';return}
