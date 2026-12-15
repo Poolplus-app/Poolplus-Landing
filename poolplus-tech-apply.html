@@ -223,14 +223,14 @@ select option{background:#0f1e33;}
       </div>
 
       <div class="field">
-        <label>Formulario W-9 firmado</label>
+        <label>Formulario W-9 firmado <span style="color:#4d6788;font-weight:400">(puedes subirlo después)</span></label>
         <div class="upload-box" id="box-w9" onclick="fakeUpload('box-w9','file-w9','w9-label')">
           <i>🧾</i>
-          <div class="up-label" id="w9-label">Toca para subir · <span>Seleccionar archivo</span></div>
+          <div class="up-label" id="w9-label">Toca para subir · <span>Seleccionar archivo</span> <span style="color:#4d6788;font-weight:400">(opcional por ahora)</span></div>
           <div class="up-note">Foto clara o PDF · máx. 10 MB · se guarda en privado</div>
           <input type="file" id="file-w9" style="display:none" accept=".jpg,.jpeg,.png,.pdf"/>
         </div>
-        <div class="up-note" style="margin-top:6px">¿No lo tienes? Descárgalo aquí: <a href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noopener" style="color:#0ea5e9">formulario W-9 en blanco</a>. Llénalo, fírmalo y súbelo.</div>
+        <div class="up-note" style="margin-top:6px">¿No lo tienes? Descárgalo aquí: <a href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noopener" style="color:#0ea5e9">formulario W-9 en blanco</a>. Llénalo, fírmalo y súbelo aquí o después desde tu app. Lo necesitamos para tus pagos.</div>
       </div>
 
       <div class="field">
@@ -352,12 +352,9 @@ function goStep(n) {
     }
   }
 
-  // 15 dic 2026: el ID y el W-9 son obligatorios
+  // 15 dic 2026: el ID es obligatorio; el W-9 se puede subir después (hay 3 meses desde la aprobación)
   if (n === 3 && currentStep === 2) {
-    const faltan = [];
-    if (!(document.getElementById('file-id').files||[]).length) faltan.push('el documento de identidad');
-    if (!(document.getElementById('file-w9').files||[]).length) faltan.push('el formulario W-9 firmado');
-    if (faltan.length) { alert('Falta subir ' + faltan.join(' y ') + '.'); return; }
+    if (!(document.getElementById('file-id').files||[]).length) { alert('Falta subir el documento de identidad.'); return; }
   }
 
   // Validación paso 3 — resumen
