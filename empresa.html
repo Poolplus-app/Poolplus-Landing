@@ -37,6 +37,8 @@ a{color:var(--turq)}
 .dir{font-size:13px;color:var(--gris);margin-top:2px}
 .meta{font-size:12px;color:var(--navy);margin-top:4px;font-weight:500}
 .flecha{margin-left:auto;color:#CBD5E1;font-size:22px;flex:none}
+.acc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acc button{border:1px solid var(--linea);background:var(--papel);color:var(--navy);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}.acc button:active{background:#DCEBF7}
+.ftabs{display:flex;gap:6px;padding:10px 12px 0;position:sticky;top:57px;z-index:4;background:var(--papel)}.ftabs button{flex:1;border:1px solid var(--linea);background:#fff;color:var(--navy);border-radius:10px;padding:10px 6px;font-size:14px;font-weight:600}.ftabs button.on{background:var(--marca);border-color:var(--marca);color:#fff}
 .vacio{text-align:center;color:var(--gris);padding:40px 16px}
 .ficha{padding:0 0 30px}
 .fhead{background:#fff;border-bottom:1px solid var(--linea);padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
@@ -80,7 +82,7 @@ a{color:var(--turq)}
 // 15 dic 2026: panel de empresa del servicio de rutas. Cada empresa ve solo lo suyo; el dueño de PoolPlus puede ver todas.
 var SB='https://sshbhmfsjyddynfwerpk.supabase.co', KEY='sb_publishable_WHp-542LjbsEAeHgdYHg-g_CUFmVEEi';
 var LS='pp_emp_session', LSE='pp_emp_actual';
-var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, OCUP=false, ERR='';
+var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, TAB='info', OCUP=false, ERR='';
 var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var FREC={semanal:'Semanal',quincenal:'Quincenal',mensual:'Mensual'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -172,12 +174,14 @@ function pintarLista(){
   document.getElementById('lista').innerHTML=l.length?l.map(function(p){
     return '<div class="card'+(p.activa?'':' off')+'" data-id="'+p.id+'"><span class="punto"></span><div style="min-width:0">'
       +'<div class="cli">'+esc(p.nombre)+'</div><div class="dir">'+esc([p.direccion,p.ciudad].filter(Boolean).join(', '))+'</div>'
-      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div></div><span class="flecha">›</span></div>';
+      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div>'
+      +'<div class="acc"><button data-t="info">Información</button><button data-t="plan">Plan</button><button data-t="hist">Historial</button></div></div></div>';
   }).join(''):'<div class="vacio">'+(Q?'No hay piscinas que coincidan con "'+esc(Q)+'".':'No hay piscinas en esta lista.')+'</div>';
-  document.querySelectorAll('#lista .card').forEach(function(c){c.onclick=function(){abrir(c.dataset.id)}});
+  document.querySelectorAll('#lista .card').forEach(function(c){c.onclick=function(ev){var t=ev.target.closest('button');abrir(c.dataset.id,t?t.dataset.t:'info')}});
 }
 
-async function abrir(id){
+async function abrir(id,tab){
+  if(tab)TAB=tab;
   FICHA={cargando:true};pintarFicha();window.scrollTo(0,0);
   try{FICHA=await rpc('rutas_admin_ficha',{p_piscina:id})}catch(e){FICHA={error:e.message}}
   pintarFicha();
@@ -197,7 +201,7 @@ function pintarFicha(){
     +dato('Correo',mails.map(function(m){return '<a href="mailto:'+esc(m)+'">'+esc(m)+'</a>'}).join('<br>'))
     +dato('Dirección',dirFull?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dirFull)+'">'+esc(dirFull)+'</a>':'')
     +(f.nota_fija?'<div class="nota">'+esc(f.nota_fija)+'</div>':'')+'</div>';
-  var pisc='<div class="sec"><h3>Piscina</h3>'
+  var pisc='<div class="sec"><h3>Plan</h3>'
     +dato('Estado',f.activa?'<span class="estado act">Activa</span>':'<span class="estado ina">Inactiva</span>'+(f.inactiva_desde?' desde '+fechaIso(f.inactiva_desde):''))
     +dato('Técnico',esc(f.tecnico||'Sin técnico'))
     +dato('Día',f.dia!=null?DIAS[f.dia]:'')
@@ -214,9 +218,11 @@ function pintarFicha(){
         +(v.nota?'<div class="n">'+esc(v.nota)+'</div>':'')
         +((v.fotos||[]).length?'<div class="fotos">'+v.fotos.map(function(u){return '<img loading="lazy" src="'+esc(u)+'" data-src="'+esc(u)+'">'}).join('')+'</div>':'')+'</div>';
     }).join(''):'<div class="s" style="color:var(--gris)">Todavía no tiene visitas.</div>')+'</div>';
-  app.innerHTML=head+'<div class="ficha">'+contacto+pisc+hist+'</div>'+pie();
+  var tabs='<div class="ftabs"><button data-t="info"'+(TAB==='info'?' class="on"':'')+'>Información</button><button data-t="plan"'+(TAB==='plan'?' class="on"':'')+'>Plan</button><button data-t="hist"'+(TAB==='hist'?' class="on"':'')+'>Historial</button></div>';
+  app.innerHTML=head+tabs+'<div class="ficha">'+(TAB==='plan'?pisc:TAB==='hist'?hist:contacto)+'</div>'+pie();
+  app.querySelectorAll('.ftabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;pintarFicha();window.scrollTo(0,0)}});
   app.querySelectorAll('.fotos img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
-  document.getElementById('act').onclick=async function(){
+  var bAct=document.getElementById('act'); if(bAct) bAct.onclick=async function(){
     var b=this, activar=!f.activa;
     if(!activar){
       if(!confirm('¿Inactivar a '+f.nombre+'?'))return;
