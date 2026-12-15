@@ -72,6 +72,7 @@ a{color:var(--turq)}
 .err{color:#A32D2D;font-size:13px;margin-top:10px}
 .pie{text-align:center;font-size:11px;color:var(--gris);padding:18px 16px 30px}
 .pwr{display:flex;align-items:center;justify-content:center;gap:6px}.pw{font-size:13px;color:var(--gris)}.pwi{width:22px;height:22px}.pwn{font-size:18px;font-weight:800;letter-spacing:-.035em;color:#0B1120}.pwn b{color:var(--turq);font-weight:800}
+.eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.eq .ft{position:relative}.eq img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--linea);display:block}.eq .x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0F172A;color:#fff;font-size:15px;line-height:20px;padding:0}.sub{font-size:13px;color:var(--gris);margin:-4px 0 10px}
 .visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;align-items:center;justify-content:center}
 .visor img{max-width:100%;max-height:100%}
 </style>
@@ -103,6 +104,8 @@ async function renovar(){var r=await fetch(SB+'/auth/v1/token?grant_type=refresh
 async function tok(){if(!S)throw new Error('Sin sesión');if(Date.now()>S.x-60000)await renovar();return S.a}
 async function rpc(n,args,otra){var t=await tok();var r=await fetch(SB+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(r.status===401&&!otra){await renovar();return rpc(n,args,true)}var j=await r.json();if(!r.ok)throw new Error(j.message||'Error de conexión');return j}
 
+async function subirFoto(ruta,blob){var t=await tok();var r=await fetch(SB+'/storage/v1/object/rutas-fotos/'+ruta,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'image/jpeg'},body:blob});if(!r.ok)throw new Error('No se pudo subir la foto');return SB+'/storage/v1/object/public/rutas-fotos/'+ruta}
+function achicar(file){return new Promise(function(ok,mal){var img=new Image();img.onload=function(){var M=1600,w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(function(b){b?ok(b):mal(new Error('No se pudo leer la foto'))},'image/jpeg',0.82);URL.revokeObjectURL(img.src)};img.onerror=function(){mal(new Error('No se pudo leer la foto'))};img.src=URL.createObjectURL(file)})}
 async function iniciar(){
   leer(); if(!S) return pintar();
   try{
@@ -210,6 +213,10 @@ function pintarFicha(){
     +dato('Cliente desde',fechaIso(f.creada))
     +(f.activa?'<button class="btn rojo" id="act">Inactivar piscina</button>':'<button class="btn verde" id="act">Reactivar piscina</button>')
     +'<div class="err" id="aer"></div></div>';
+  var feq=f.fotos_equipo||[];
+  pisc+='<div class="sec"><h3>Equipos ('+feq.length+')</h3><div class="sub">Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>'
+    +(feq.length?'<div class="eq">'+feq.map(function(u,i){return '<div class="ft"><img src="'+esc(u)+'" data-src="'+esc(u)+'"><button class="x" data-i="'+i+'" aria-label="Quitar">×</button></div>'}).join('')+'</div>':'')
+    +'<button class="btn" id="addeq">Agregar foto de equipo</button><input type="file" id="feq" accept="image/*" multiple style="display:none"><div class="err" id="eqer"></div></div>';
   var vis=f.visitas||[], hechas=vis.filter(function(v){return v.estado==='cerrada'});
   var hist='<div class="sec"><h3>Historial de visitas ('+hechas.length+' hechas)</h3>'
     +(vis.length?vis.map(function(v){
@@ -221,7 +228,31 @@ function pintarFicha(){
   var tabs='<div class="ftabs"><button data-t="info"'+(TAB==='info'?' class="on"':'')+'>Información</button><button data-t="plan"'+(TAB==='plan'?' class="on"':'')+'>Plan</button><button data-t="hist"'+(TAB==='hist'?' class="on"':'')+'>Historial</button></div>';
   app.innerHTML=head+tabs+'<div class="ficha">'+(TAB==='plan'?pisc:TAB==='hist'?hist:contacto)+'</div>'+pie();
   app.querySelectorAll('.ftabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;pintarFicha();window.scrollTo(0,0)}});
-  app.querySelectorAll('.fotos img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
+  app.querySelectorAll('.fotos img, .eq img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
+  var addeq=document.getElementById('addeq');
+  if(addeq){
+    var inpEq=document.getElementById('feq'), eqer=document.getElementById('eqer');
+    addeq.onclick=function(){inpEq.click()};
+    inpEq.onchange=async function(){
+      var files=[].slice.call(inpEq.files||[]); if(!files.length)return;
+      addeq.disabled=true; eqer.style.color='#92400E';
+      try{
+        var lista=(f.fotos_equipo||[]).slice();
+        for(var i=0;i<files.length;i++){
+          eqer.textContent='Subiendo foto '+(i+1)+' de '+files.length+'…';
+          var b=await achicar(files[i]);
+          lista.push(await subirFoto('equipos/'+f.id+'/'+Date.now()+'_'+i+'.jpg',b));
+        }
+        await rpc('rutas_admin_fotos_equipo',{p_piscina:f.id,p_fotos:lista});
+        f.fotos_equipo=lista; pintarFicha();
+      }catch(e){eqer.style.color='';eqer.textContent=e.message;addeq.disabled=false}
+    };
+    app.querySelectorAll('.eq .x').forEach(function(x){x.onclick=async function(ev){
+      ev.stopPropagation(); if(!confirm('¿Quitar esta foto de equipo?'))return;
+      var lista=(f.fotos_equipo||[]).slice(); lista.splice(+x.dataset.i,1);
+      try{await rpc('rutas_admin_fotos_equipo',{p_piscina:f.id,p_fotos:lista});f.fotos_equipo=lista;pintarFicha()}catch(e){eqer.textContent=e.message}
+    }});
+  }
   var bAct=document.getElementById('act'); if(bAct) bAct.onclick=async function(){
     var b=this, activar=!f.activa;
     if(!activar){
