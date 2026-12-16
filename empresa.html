@@ -119,17 +119,17 @@ async function iniciar(){
   }catch(e){ERR=e.message;pintar()}
 }
 // 16 dic 2026: semaforo del filtro (verde semanas 1-2, amarillo 3, rojo 4-5, vencido desde la 6)
-var FCOL={verde:['#DCFCE7','#166534','#86EFAC','Al día'],amarillo:['#FEF3C7','#92400E','#FCD34D','Lavar pronto'],rojo:['#FEE2E2','#991B1B','#FCA5A5','Toca lavarlo'],aviso:['#FEE2E2','#991B1B','#991B1B','Aviso al técnico'],vencido:['#991B1B','#fff','#991B1B','Vencido']};
+var FCOL={verde:['#DCFCE7','#166534','#86EFAC','Al día'],amarillo:['#FEF3C7','#92400E','#FCD34D','Lavar pronto'],rojo:['#FEE2E2','#991B1B','#FCA5A5','Toca lavarlo'],exento:['#F1F5F9','#475569','#CBD5E1','Lo lava el cliente'],aviso:['#FEE2E2','#991B1B','#991B1B','Aviso al técnico'],vencido:['#991B1B','#fff','#991B1B','Vencido']};
 function semF(id){var f=FILS[id];return f?Math.floor((f.d||0)/7)+1:0}
-function tagFil(id){var f=FILS[id];if(!f||f.c==='verde')return '';var c=FCOL[f.c];return '<div class="falta" style="background:'+c[0]+';color:'+c[1]+';border-color:'+c[2]+';margin-right:6px">Filtro: semana '+semF(id)+(f.c==='vencido'?' · vencido':f.c==='aviso'?' · aviso':'')+'</div>'}
-function cuentaFil(){var n=0,v=0;PISC.forEach(function(p){var f=p.activa&&FILS[p.id];if(f&&f.c!=='verde'){n++;if(f.c==='vencido')v++}});return {n:n,v:v}}
+function tagFil(id){var f=FILS[id];if(!f||f.c==='verde'||f.c==='exento')return '';var c=FCOL[f.c];return '<div class="falta" style="background:'+c[0]+';color:'+c[1]+';border-color:'+c[2]+';margin-right:6px">Filtro: semana '+semF(id)+(f.c==='vencido'?' · vencido':f.c==='aviso'?' · aviso':'')+'</div>'}
+function cuentaFil(){var n=0,v=0;PISC.forEach(function(p){var f=p.activa&&FILS[p.id];if(f&&f.c!=='verde'&&f.c!=='exento'){n++;if(f.c==='vencido')v++}});return {n:n,v:v}}
 function bloqueFil(f){var s=FILS[f.id];if(!f.activa||!s)return '';var c=FCOL[s.c]||FCOL.verde;var l=f.lavados||[];
   return '<div class="sec"><h3>Filtro</h3>'
-    +dato('Semáforo','<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;background:'+c[0]+';color:'+c[1]+';border:1px solid '+c[2]+'">Semana '+semF(f.id)+' · '+c[3]+'</span>')
+    +dato('Semáforo','<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;background:'+c[0]+';color:'+c[1]+';border:1px solid '+c[2]+'">'+(s.c==='exento'?'':'Semana '+semF(f.id)+' · ')+c[3]+'</span>')
     +dato('Último lavado',s.u?esc(fechaLarga(s.u)):'Sin lavado registrado todavía')
-    +dato('Tipo de filtro',(s.s==26?'Arena o 4 cartuchos (cada 6 meses)':'Cartucho (cada 6 semanas)')+' <a href="#" id="cfil" style="white-space:nowrap">Cambiar</a>')
+    +dato('Tipo de filtro','<select id="cfil" style="font-size:15px;padding:6px;border:1px solid var(--linea);border-radius:8px;max-width:100%">'+[[6,'Cartucho (cada 6 semanas)'],[26,'Arena o 4 cartuchos (cada 6 meses)'],[0,'Lo lava el cliente (acordado)']].map(function(o){return '<option value="'+o[0]+'"'+(s.s==o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>')
     +(s.c==='vencido'?'<div class="faltab">Va en la semana '+semF(f.id)+' sin lavar. El técnico no puede cerrar la visita hasta lavar el filtro y tomar la foto.</div>':s.c==='aviso'?'<div class="faltab">Semana '+semF(f.id)+': el técnico ya está avisado. Si en la próxima visita no hay foto del lavado, no podrá cerrar la visita.</div>':'')
-    +'<div class="sub">'+(s.s==26?'Se lava cada 6 meses. Amarillo en la semana 23, rojo en la 24 y 25, aviso en la 26 y desde la 27 no deja cerrar la visita.':'Verde semanas 1 y 2, amarillo semana 3, rojo semanas 4 y 5, aviso en la semana 6 y desde la 7 no deja cerrar la visita.')+'</div>'
+    +'<div class="sub">'+(s.s==0?'Acordado con el cliente: él lava el filtro. El técnico no tiene semáforo ni bloqueo en esta piscina.':s.s==26?'Se lava cada 6 meses. Amarillo en la semana 23, rojo en la 24 y 25, aviso en la 26 y desde la 27 no deja cerrar la visita.':'Verde semanas 1 y 2, amarillo semana 3, rojo semanas 4 y 5, aviso en la semana 6 y desde la 7 no deja cerrar la visita.')+'</div>'
     +l.map(function(x){return '<div class="vis"><div class="f">Lavado el '+esc(fechaLarga(x.fecha))+'</div>'+(x.foto?'<div class="fotos"><img loading="lazy" src="'+esc(x.foto)+'" data-src="'+esc(x.foto)+'"></div>':'')+'</div>'}).join('')
     +'</div>'}
 async function cargar(){
@@ -146,7 +146,7 @@ function filtrados(){
   return PISC.filter(function(p){
     if(FILTRO==='activa'&&!p.activa)return false;
     if(FILTRO==='inactiva'&&p.activa)return false;
-    if(FILTRO==='filtro'&&!(p.activa&&FILS[p.id]&&FILS[p.id].c!=='verde'))return false;
+    if(FILTRO==='filtro'&&!(p.activa&&FILS[p.id]&&FILS[p.id].c!=='verde'&&FILS[p.id].c!=='exento'))return false;
     if(!q)return true;
     var txt=norm([p.nombre,p.direccion,p.ciudad,p.zip,p.email,p.tecnico].join(' '));
     if(q.split(/\s+/).every(function(w){return txt.indexOf(w)>=0}))return true;
@@ -268,7 +268,7 @@ function pintarFicha(){
   app.innerHTML=head+tabs+'<div class="ficha">'+(TAB==='plan'?pisc:TAB==='hist'?hist:contacto)+'</div>'+pie();
   app.querySelectorAll('.ftabs button').forEach(function(b){b.onclick=function(){TAB=b.dataset.t;pintarFicha();window.scrollTo(0,0)}});
   app.querySelectorAll('.fotos img, .eq img').forEach(function(im){im.onclick=function(){var v=document.createElement('div');v.className='visor';v.innerHTML='<img src="'+esc(im.dataset.src)+'">';v.onclick=function(){v.remove()};document.body.appendChild(v)}});
-  var cfl=document.getElementById('cfil'); if(cfl) cfl.onclick=async function(ev){ev.preventDefault();var fs=FILS[f.id]||{};var nuevo=fs.s==26?6:26;if(!confirm(nuevo==26?'¿Cambiar el filtro de '+f.nombre+' a arena o 4 cartuchos? Se lavará cada 6 meses.':'¿Cambiar el filtro de '+f.nombre+' a cartucho? Se lavará cada 6 semanas.'))return;try{await rpc('rutas_admin_filtro_tipo',{p_piscina:f.id,p_semanas:nuevo});FILS=await rpc('rutas_admin_filtros',{p_empresa:EMP.id})||{};pintarFicha()}catch(e){alert(e.message)}};
+  var cfl=document.getElementById('cfil'); if(cfl) cfl.onchange=async function(){var fs=FILS[f.id]||{};var nuevo=+cfl.value;var txt={6:'cartucho: se lava cada 6 semanas',26:'arena o 4 cartuchos: se lava cada 6 meses',0:'lo lava el cliente (acordado con él). El técnico queda sin semáforo ni bloqueo'}[nuevo];if(!confirm('¿Cambiar el filtro de '+f.nombre+' a '+txt+'?')){cfl.value=fs.s;return}try{await rpc('rutas_admin_filtro_tipo',{p_piscina:f.id,p_semanas:nuevo});FILS=await rpc('rutas_admin_filtros',{p_empresa:EMP.id})||{};pintarFicha()}catch(e){alert(e.message)}};
   var cf=document.getElementById('cfrec'); if(cf) cf.onclick=function(ev){ev.preventDefault();EDF={f:f.frecuencia||'semanal',b:f.frecuencia==='quincenal'&&f.fecha_base?(function(){var q=proxQuincenal(f.fecha_base);return q?ymd(q):null})():null,s:f.semana_mes||null};pintarFicha()};
   if(EDF){
     app.querySelectorAll('.edf .frq button').forEach(function(b){b.onclick=function(){EDF.f=b.dataset.f;pintarFicha()}});
