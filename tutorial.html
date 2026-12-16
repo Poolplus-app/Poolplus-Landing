@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoolPlus · Guía para técnicos</title>
+<meta name="description" content="Paso a paso: cómo registrarte y cómo usar la app de PoolPlus en tu ruta.">
+<meta property="og:title" content="PoolPlus · Guía para técnicos">
+<meta property="og:description" content="Regístrate, entra con un código a tu correo y cierra cada piscina con foto.">
+<meta property="og:image" content="https://poolplus.app/poolplus-icon.png">
+<link rel="icon" href="poolplus-icon.png">
+<style>
+:root{--navy:#0B2545;--ink:#12263A;--aqua:#19A7CE;--aqua-deep:#146C94;--foam:#EAF6FB;--gray:#5E7185;--line:#D7E6EF;--green:#1F9D55;--red:#D64545;--amber:#B7791F;--tp:#1E88C8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#F5F9FC;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:28px 20px 34px;text-align:center}
+header img{height:42px;margin-bottom:10px}
+header h1{margin:0 0 6px;font-size:26px}
+header p{margin:0 auto;max-width:520px;color:#C9DCEB;font-size:16px}
+main{max-width:720px;margin:0 auto;padding:8px 16px 40px}
+.indice{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:-18px 0 18px;position:relative}
+.indice b{display:block;margin-bottom:6px}
+.indice ol{margin:0;padding-left:22px}
+.indice a{color:var(--aqua-deep);text-decoration:none}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin:16px 0}
+.num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--aqua);color:#fff;font-weight:700;align-items:center;justify-content:center;margin-right:10px;flex:none}
+h2{display:flex;align-items:center;margin:0 0 10px;font-size:20px}
+p{margin:8px 0}
+ul.pasos{padding-left:20px;margin:8px 0}
+ul.pasos li{margin:6px 0}
+.ojo{background:#FFF4E5;border:1px solid #F1D3A6;color:#7A4B08;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:15px}
+.bien{background:#E6F7EC;border:1px solid #BDE5C8;color:#14653A;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:15px}
+.cta{display:block;text-align:center;background:var(--aqua-deep);color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:12px;margin:14px 0 4px;font-size:17px}
+.fila{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.ejemplo{font-size:12px;color:var(--gray);text-align:center;margin-top:6px}
+/* Teléfono de ejemplo */
+.tel{width:250px;border:10px solid #1B1F24;border-radius:30px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(11,37,69,.18);font-size:12px;flex:none}
+.tel .barra{height:20px;background:#1B1F24;display:flex;justify-content:center}
+.tel .barra i{width:70px;height:12px;background:#000;border-radius:0 0 10px 10px}
+.tel .pant{padding:12px;min-height:390px;background:#fff}
+.tel .top{background:var(--navy);color:#fff;margin:-12px -12px 10px;padding:10px 12px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.tel .top.tp{background:var(--tp)}
+.tel label{display:block;font-size:11px;color:var(--gray);margin:8px 0 3px}
+.tel .inp{border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:var(--ink);background:#fff}
+.tel .inp.vacio{color:#A3B1BF}
+.tel .btn{background:var(--aqua);color:#fff;border-radius:9px;padding:9px;text-align:center;font-weight:700;margin-top:10px}
+.tel .btn.sec{background:#fff;color:var(--aqua-deep);border:1px solid var(--aqua)}
+.tel .btn.ok{background:var(--green)}
+.tel .link{color:var(--gray);text-align:center;margin-top:8px;font-size:11px;text-decoration:underline}
+.tel .msgok{background:#E6F7EC;color:#1F9D55;border-radius:8px;padding:7px;margin-top:8px;font-size:11px}
+.tel .doc{border:1px dashed var(--line);border-radius:8px;padding:7px 8px;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.tel .doc .v{color:var(--green);font-weight:700}
+.tel .doc.obl{border-color:var(--aqua)}
+.tel .tabs{display:flex;gap:6px;margin-bottom:10px}
+.tel .tab{flex:1;border:1px solid var(--line);border-radius:9px;padding:7px 4px;text-align:center;font-weight:700;color:var(--gray)}
+.tel .tab.act{border-color:var(--tp);color:var(--tp);background:#E6F1FB}
+.tel .pill{display:inline-block;background:var(--red);color:#fff;border-radius:10px;padding:0 6px;font-size:10px;margin-left:4px}
+.tel .pill.v{background:var(--green)}
+.tel .card{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:7px}
+.tel .card b{display:block;font-size:12px}
+.tel .card small{color:var(--gray)}
+.tel .card.hecha{background:#F2FAF5;border-color:#BDE5C8}
+.tel .tag{display:inline-block;background:#FDECEC;color:var(--red);border-radius:6px;padding:1px 6px;font-size:10px;font-weight:700;margin-top:4px}
+.tel .tag.v{background:#E6F7EC;color:var(--green)}
+.tel .foto{height:90px;border-radius:8px;background:linear-gradient(160deg,#7FD3EE,#1E88C8 70%,#146C94);position:relative;margin-top:8px}
+.tel .foto span{position:absolute;left:6px;bottom:5px;color:#fff;font-size:9px;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px}
+.tel .roja{background:#FDECEC;border:1px solid #F3C1C1;color:#9B2C2C;border-radius:8px;padding:8px;margin-top:8px;font-size:11px}
+.tel .mapa{height:150px;border-radius:8px;background:repeating-linear-gradient(0deg,#EEF3F6 0 18px,#fff 18px 20px),#EEF3F6;position:relative;margin-top:8px;overflow:hidden}
+.tel .mapa:before{content:"";position:absolute;left:30px;top:20px;width:150px;height:110px;border-left:4px solid var(--aqua);border-bottom:4px solid var(--aqua);border-radius:0 0 0 20px}
+.tel .mapa:after{content:"";position:absolute;left:172px;top:118px;width:16px;height:16px;border-radius:50% 50% 50% 0;background:var(--red);transform:rotate(-45deg)}
+.correo{width:290px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px;overflow:hidden;box-shadow:0 8px 24px rgba(11,37,69,.12)}
+.correo .cab{background:#F1F4F8;padding:10px 12px;border-bottom:1px solid var(--line)}
+.correo .cab b{display:block;font-size:13px}
+.correo .cuerpo{padding:12px}
+.codigo{font-size:22px;font-weight:800;letter-spacing:4px;text-align:center;background:var(--foam);border-radius:8px;padding:8px;margin:8px 0;color:var(--navy)}
+footer{text-align:center;color:var(--gray);font-size:14px;padding:10px 16px 40px}
+footer a{color:var(--aqua-deep)}
+</style>
+</head>
+<body>
+<header>
+  <img src="poolplus-logo-transparent.png" alt="PoolPlus">
+  <h1>Guía para técnicos</h1>
+  <p>Cómo registrarte y cómo usar la app en tu ruta, paso a paso.</p>
+</header>
+
+<main>
+<nav class="indice">
+  <b>En esta guía</b>
+  <ol>
+    <li><a href="#registro">Regístrate</a></li>
+    <li><a href="#bienvenida">Espera el correo de bienvenida</a></li>
+    <li><a href="#entrar">Entra con un código, sin contraseña</a></li>
+    <li><a href="#inicio">Pon la app en la pantalla de tu celular</a></li>
+    <li><a href="#ruta">Tu ruta de hoy</a></li>
+    <li><a href="#cerrar">Cierra cada piscina con foto</a></li>
+    <li><a href="#equipos">Fotos de los equipos (una sola vez)</a></li>
+    <li><a href="#w9">Tu formulario W-9</a></li>
+  </ol>
+</nav>
+
+<section id="registro">
+  <h2><span class="num">1</span>Regístrate</h2>
+  <p>Abre el formulario de registro y llénalo en tu celular. Toma unos 5 minutos.</p>
+  <ul class="pasos">
+    <li>Tus datos: nombre, correo, teléfono, ciudad y la placa del carro.</li>
+    <li><b>Licencia de conducir:</b> es obligatoria. Tómale una foto clara por delante. Sin ella no puedes seguir.</li>
+    <li><b>Formulario W-9:</b> si ya lo tienes firmado, súbelo ahí mismo. Si no, puedes subirlo después.</li>
+    <li>Si tienes licencia de piscinas, certificado CPO o seguro, súbelos también.</li>
+  </ul>
+  <a class="cta" href="https://poolplus.app/poolplus-tech-apply.html">Abrir el formulario de registro</a>
+  <div class="fila">
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top">PoolPlus · Registro <span>Paso 2 de 3</span></div>
+        <label>Licencia de conducir (obligatoria)</label>
+        <div class="doc obl"><span>licencia.jpg</span><span class="v">Subida</span></div>
+        <label>Formulario W-9 (puedes subirlo después)</label>
+        <div class="doc"><span class="inp vacio" style="border:0;padding:0">Elegir archivo</span><span>Opcional</span></div>
+        <label>Licencia de piscinas</label>
+        <div class="doc"><span class="inp vacio" style="border:0;padding:0">Elegir archivo</span><span>Opcional</span></div>
+        <label>Seguro</label>
+        <div class="doc"><span class="inp vacio" style="border:0;padding:0">Elegir archivo</span><span>Opcional</span></div>
+        <div class="btn">Continuar</div>
+      </div></div>
+      <div class="ejemplo">Pantalla de ejemplo</div>
+    </div>
+  </div>
+  <div class="ojo">Los documentos quedan guardados en privado. Solo la oficina los puede ver. Nunca mandes tu W-9 ni tu licencia por WhatsApp.</div>
+</section>
+
+<section id="bienvenida">
+  <h2><span class="num">2</span>Espera el correo de bienvenida</h2>
+  <p>La oficina revisa tus documentos. Cuando te aprueben, te llega un correo de <b>PoolPlus</b> con el asunto <b>"Bienvenido a PoolPlus: tu acceso a la app"</b>.</p>
+  <div class="fila">
+    <div>
+      <div class="correo">
+        <div class="cab"><b>Bienvenido a PoolPlus: tu acceso a la app</b>PoolPlus &lt;equipo@poolplus.app&gt;</div>
+        <div class="cuerpo">
+          <p style="margin-top:0">Hola Carlos,</p>
+          <p>Ya estás aprobado. Para entrar a tu app abre <b style="color:var(--aqua-deep)">poolplus.app/tech.html</b> y escribe este mismo correo.</p>
+          <p style="margin-bottom:0">Daniel Garcia · PoolPlus</p>
+        </div>
+      </div>
+      <div class="ejemplo">Correo de ejemplo</div>
+    </div>
+  </div>
+  <div class="ojo">Si no lo ves, busca en la carpeta de spam o promociones.</div>
+</section>
+
+<section id="entrar">
+  <h2><span class="num">3</span>Entra con un código, sin contraseña</h2>
+  <p>No necesitas recordar ninguna contraseña. Cada vez que entres, la app te manda un código a tu correo.</p>
+  <ul class="pasos">
+    <li>Abre <b>poolplus.app/tech.html</b>.</li>
+    <li>Escribe tu correo (el mismo del registro) y toca <b>Enviarme el código</b>.</li>
+    <li>Abre tu correo, copia el código de 6 números y escríbelo en la app.</li>
+    <li>Toca <b>Entrar</b>. Listo.</li>
+  </ul>
+  <a class="cta" href="https://poolplus.app/tech.html">Abrir la app</a>
+  <div class="fila">
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top">PoolPlus · Mi ruta</div>
+        <label>Email</label>
+        <div class="inp">carlos.tecnico@gmail.com</div>
+        <div class="btn">Enviarme el código</div>
+        <div class="link">Prefiero entrar con contraseña</div>
+      </div></div>
+      <div class="ejemplo">Primero: tu correo</div>
+    </div>
+    <div>
+      <div class="correo" style="width:250px">
+        <div class="cab"><b>Tu código para entrar</b>PoolPlus</div>
+        <div class="cuerpo">Escribe este código en la app:<div class="codigo">482915</div><span style="color:var(--gray)">Sirve una sola vez.</span></div>
+      </div>
+      <div class="ejemplo">Segundo: el código llega a tu correo</div>
+    </div>
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top">PoolPlus · Mi ruta</div>
+        <label>Email</label>
+        <div class="inp">carlos.tecnico@gmail.com</div>
+        <div class="btn sec">Reenviar código</div>
+        <label>Código que llegó a tu correo</label>
+        <div class="inp">482915</div>
+        <div class="btn">Entrar</div>
+        <div class="msgok">Listo. Te llegó un código a carlos.tecnico@gmail.com.</div>
+      </div></div>
+      <div class="ejemplo">Tercero: escribe el código y entra</div>
+    </div>
+  </div>
+  <div class="ojo">Si la app dice "Espera un minuto", es que pediste el código hace muy poco. Espera y vuelve a pedirlo. El código vence: usa siempre el último que te llegó.</div>
+</section>
+
+<section id="inicio">
+  <h2><span class="num">4</span>Pon la app en la pantalla de tu celular</h2>
+  <p>Así la abres con un solo toque, como cualquier app.</p>
+  <ul class="pasos">
+    <li><b>iPhone (Safari):</b> toca el botón de compartir (el cuadro con la flecha hacia arriba) y luego <b>Agregar a inicio</b>.</li>
+    <li><b>Android (Chrome):</b> toca los tres puntos de arriba a la derecha y luego <b>Agregar a la pantalla principal</b>.</li>
+  </ul>
+  <div class="bien">La app recuerda tu correo, y la sesión se queda abierta. No tienes que pedir el código todos los días.</div>
+</section>
+
+<section id="ruta">
+  <h2><span class="num">5</span>Tu ruta de hoy</h2>
+  <p>Arriba ves una pestaña por cada empresa con la que trabajas. El número rojo te dice cuántas piscinas te faltan hoy. Cuando terminas, se pone verde.</p>
+  <ul class="pasos">
+    <li>Toca la pestaña de la empresa (por ejemplo <b>TotalPlan</b>).</li>
+    <li>Verás las piscinas del día en orden. Toca una para abrirla.</li>
+    <li>Toca <b>Cómo llegar</b> y se abre el mapa con la dirección.</li>
+  </ul>
+  <div class="fila">
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="tabs"><div class="tab">PoolPlus <span class="pill v">listo</span></div><div class="tab act">TotalPlan <span class="pill">3 hoy</span></div></div>
+        <div class="top tp">Lunes · 4 piscinas <span>1 de 4</span></div>
+        <div class="card hecha"><b>Familia Ejemplo</b><small>100 Calle Ejemplo, Weston</small><br><span class="tag v">Hecha</span></div>
+        <div class="card"><b>Casa Modelo</b><small>200 Avenida Muestra, Davie</small><br><span class="tag">Faltan fotos de equipos</span></div>
+        <div class="card"><b>Residencia Demo</b><small>300 Calle Prueba, Weston</small></div>
+        <div class="card"><b>Villa Ejemplo</b><small>400 Calle Ficticia, Plantation</small></div>
+      </div></div>
+      <div class="ejemplo">Ruta de ejemplo</div>
+    </div>
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top tp">Casa Modelo</div>
+        <small style="color:var(--gray)">200 Avenida Muestra, Davie</small>
+        <div class="btn sec">Cómo llegar</div>
+        <div class="mapa"></div>
+      </div></div>
+      <div class="ejemplo">Cómo llegar</div>
+    </div>
+  </div>
+</section>
+
+<section id="cerrar">
+  <h2><span class="num">6</span>Cierra cada piscina con foto</h2>
+  <p>Cuando termines el servicio:</p>
+  <ul class="pasos">
+    <li>Toca <b>Tomar foto</b> y tómale una foto a la piscina limpia, que se vea el agua.</li>
+    <li>Espera a que la foto termine de procesarse.</li>
+    <li>Toca <b>Cerrar visita</b>. La piscina se pone verde y pasas a la siguiente.</li>
+  </ul>
+  <div class="fila">
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top tp">Casa Modelo</div>
+        <small style="color:var(--gray)">200 Avenida Muestra, Davie</small>
+        <div class="foto"><span>16 dic · 10:42 a. m.</span></div>
+        <div class="btn sec">Tomar otra foto</div>
+        <div class="btn ok">Cerrar visita</div>
+      </div></div>
+      <div class="ejemplo">Foto tomada, lista para cerrar</div>
+    </div>
+  </div>
+  <div class="bien">La foto lleva la fecha y la hora. Con eso el cliente y la oficina saben que la piscina quedó lista, y tu trabajo queda registrado para tus pagos.</div>
+  <div class="ojo">Si no pudiste hacer la piscina (portón cerrado, perro suelto, el cliente no te dejó entrar), toma igual una foto de lo que encontraste y avísale a la oficina ese mismo día.</div>
+</section>
+
+<section id="equipos">
+  <h2><span class="num">7</span>Fotos de los equipos (una sola vez)</h2>
+  <p>Cada piscina necesita fotos de sus equipos: bomba, filtro, heater, clorinador y timer. <b>No son de todas las semanas.</b> Se toman una vez, y otra vez solo si cambian un equipo.</p>
+  <ul class="pasos">
+    <li>Si una piscina dice en rojo <b>Faltan fotos de equipos</b>, ábrela.</li>
+    <li>Toca <b>Tomar foto de equipo</b> y tómale una foto a cada equipo.</li>
+    <li>Cuando ya hay fotos, el aviso rojo desaparece.</li>
+  </ul>
+  <div class="fila">
+    <div>
+      <div class="tel"><div class="barra"><i></i></div><div class="pant">
+        <div class="top tp">Casa Modelo</div>
+        <div class="roja"><b>Faltan las fotos de los equipos.</b><br>Tómalas una sola vez: bomba, filtro, heater, clorinador y timer.</div>
+        <div class="btn sec">Tomar foto de equipo</div>
+        <div class="foto" style="background:linear-gradient(160deg,#C9D3DC,#7C8B99)"><span>Bomba</span></div>
+      </div></div>
+      <div class="ejemplo">Aviso rojo de equipos</div>
+    </div>
+  </div>
+</section>
+
+<section id="w9">
+  <h2><span class="num">8</span>Tu formulario W-9</h2>
+  <p>Lo necesitamos para tus pagos. Lo puedes pedir a tu contador o descargarlo de la página del IRS.</p>
+  <a class="cta" href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" style="background:#fff;color:var(--aqua-deep);border:1px solid var(--aqua-deep)">Descargar el W-9 (IRS)</a>
+  <ul class="pasos">
+    <li>Si lo tienes al registrarte, súbelo ahí mismo.</li>
+    <li>Si no, tienes tiempo. Más adelante podrás subirlo desde tu app.</li>
+  </ul>
+  <div class="ojo">El W-9 tiene tu número de seguro social. Nunca lo mandes por WhatsApp ni por mensaje de texto.</div>
+</section>
+</main>
+
+<footer>
+  ¿Dudas? Escríbele a la oficina de PoolPlus al <a href="https://wa.me/19548174832">954-817-4832</a> o a <a href="mailto:poolplusapp@gmail.com">poolplusapp@gmail.com</a>.
+</footer>
+</body>
+</html>
