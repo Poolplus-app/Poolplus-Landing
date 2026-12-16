@@ -85,7 +85,7 @@ a{color:var(--turq)}
 // 15 dic 2026: panel de empresa del servicio de rutas. Cada empresa ve solo lo suyo; el dueño de PoolPlus puede ver todas.
 var SB='https://sshbhmfsjyddynfwerpk.supabase.co', KEY='sb_publishable_WHp-542LjbsEAeHgdYHg-g_CUFmVEEi';
 var LS='pp_emp_session', LSE='pp_emp_actual';
-var S=null, EMPS=[], EMP=null, PISC=[], FILTRO='activa', Q='', FICHA=null, TAB='info', EDF=null, OCUP=false, ERR='';
+var S=null, EMPS=[], EMP=null, PISC=[], FILS={}, FILTRO='activa', Q='', FICHA=null, TAB='info', EDF=null, OCUP=false, ERR='';
 var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var FREC={semanal:'Semanal',quincenal:'Quincenal',mensual:'Mensual'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -118,10 +118,24 @@ async function iniciar(){
     await cargar();
   }catch(e){ERR=e.message;pintar()}
 }
+// 16 dic 2026: semaforo del filtro (verde semanas 1-2, amarillo 3, rojo 4-5, vencido desde la 6)
+var FCOL={verde:['#DCFCE7','#166534','#86EFAC','Al día'],amarillo:['#FEF3C7','#92400E','#FCD34D','Lavar pronto'],rojo:['#FEE2E2','#991B1B','#FCA5A5','Toca lavarlo'],vencido:['#991B1B','#fff','#991B1B','Vencido']};
+function semF(id){var f=FILS[id];return f?Math.floor((f.d||0)/7)+1:0}
+function tagFil(id){var f=FILS[id];if(!f||f.c==='verde')return '';var c=FCOL[f.c];return '<div class="falta" style="background:'+c[0]+';color:'+c[1]+';border-color:'+c[2]+';margin-right:6px">Filtro: semana '+semF(id)+(f.c==='vencido'?' · vencido':'')+'</div>'}
+function cuentaFil(){var n=0,v=0;PISC.forEach(function(p){var f=p.activa&&FILS[p.id];if(f&&f.c!=='verde'){n++;if(f.c==='vencido')v++}});return {n:n,v:v}}
+function bloqueFil(f){var s=FILS[f.id];if(!f.activa||!s)return '';var c=FCOL[s.c]||FCOL.verde;var l=f.lavados||[];
+  return '<div class="sec"><h3>Filtro</h3>'
+    +dato('Semáforo','<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;background:'+c[0]+';color:'+c[1]+';border:1px solid '+c[2]+'">Semana '+semF(f.id)+' · '+c[3]+'</span>')
+    +dato('Último lavado',s.u?esc(fechaLarga(s.u)):'Sin lavado registrado todavía')
+    +(s.c==='vencido'?'<div class="faltab">Lleva 5 semanas o más sin lavar. El técnico no puede cerrar la visita hasta lavar el filtro y tomar la foto.</div>':'')
+    +'<div class="sub">Verde semanas 1 y 2, amarillo semana 3, rojo semanas 4 y 5. Desde la semana 6 no deja cerrar la visita.</div>'
+    +l.map(function(x){return '<div class="vis"><div class="f">Lavado el '+esc(fechaLarga(x.fecha))+'</div>'+(x.foto?'<div class="fotos"><img loading="lazy" src="'+esc(x.foto)+'" data-src="'+esc(x.foto)+'"></div>':'')+'</div>'}).join('')
+    +'</div>'}
 async function cargar(){
   document.documentElement.style.setProperty('--marca',EMP.color||'#0B2545');
   document.title=EMP.nombre+' · Panel';
   PISC=await rpc('rutas_admin_piscinas',{p_empresa:EMP.id});
+  try{FILS=await rpc('rutas_admin_filtros',{p_empresa:EMP.id})||{}}catch(e){FILS={}}
   pintar();
 }
 async function cambiarEmp(id){EMP=EMPS.find(function(e){return e.id===id});try{localStorage.setItem(LSE,id)}catch(e){}FICHA=null;Q='';await cargar()}
@@ -131,6 +145,7 @@ function filtrados(){
   return PISC.filter(function(p){
     if(FILTRO==='activa'&&!p.activa)return false;
     if(FILTRO==='inactiva'&&p.activa)return false;
+    if(FILTRO==='filtro'&&!(p.activa&&FILS[p.id]&&FILS[p.id].c!=='verde'))return false;
     if(!q)return true;
     var txt=norm([p.nombre,p.direccion,p.ciudad,p.zip,p.email,p.tecnico].join(' '));
     if(q.split(/\s+/).every(function(w){return txt.indexOf(w)>=0}))return true;
@@ -164,11 +179,12 @@ function pintar(){
   }
   if(!EMP){app.innerHTML='<div class="vacio">'+(ERR?esc(ERR)+'<br><br><button class="btn" onclick="salir()">Salir</button>':'Cargando…')+'</div>';return}
   if(FICHA)return pintarFicha();
-  var nAct=PISC.filter(function(p){return p.activa}).length, nIna=PISC.length-nAct;
+  var nAct=PISC.filter(function(p){return p.activa}).length, nIna=PISC.length-nAct, cf=cuentaFil();
   var sel=EMPS.length>1?'<select onchange="cambiarEmp(this.value)">'+EMPS.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===EMP.id?' selected':'')+'>'+esc(e.nombre)+'</option>'}).join('')+'</select>':'';
   app.innerHTML='<div class="top"><div class="marca"><div class="nom">'+esc(EMP.nombre)+'</div>'+sel+'<button class="salir" onclick="salir()">Salir</button></div>'
     +'<div class="buscar"><input id="q" type="search" placeholder="Buscar nombre, dirección, teléfono…" value="'+esc(Q)+'" autocomplete="off"><button class="lim" id="lim" aria-label="Borrar">×</button></div>'
     +'<div class="chips">'
+    +(cf.n||FILTRO==='filtro'?'<button class="chip'+(FILTRO==='filtro'?' on':'')+'" data-f="filtro"'+(cf.v&&FILTRO!=='filtro'?' style="background:#991B1B;border-color:#991B1B"':'')+'>Filtros por lavar ('+cf.n+')'+(cf.v?' · '+cf.v+' vencidos':'')+'</button>':'')
     +'<button class="chip'+(FILTRO==='activa'?' on':'')+'" data-f="activa">Activas ('+nAct+')</button>'
     +'<button class="chip'+(FILTRO==='inactiva'?' on':'')+'" data-f="inactiva">Inactivas ('+nIna+')</button>'
     +'<button class="chip'+(FILTRO==='todas'?' on':'')+'" data-f="todas">Todas ('+PISC.length+')</button>'
@@ -181,11 +197,12 @@ function pintar(){
 }
 function pintarLista(){
   var l=filtrados();
+  if(FILTRO==='filtro')l=l.slice().sort(function(a,b){return ((FILS[b.id]||{}).d||0)-((FILS[a.id]||{}).d||0)});
   document.getElementById('res').textContent=l.length+(l.length===1?' piscina':' piscinas');
   document.getElementById('lista').innerHTML=l.length?l.map(function(p){
     return '<div class="card'+(p.activa?'':' off')+'" data-id="'+p.id+'"><span class="punto"></span><div style="min-width:0">'
       +'<div class="cli">'+esc(p.nombre)+'</div><div class="dir">'+esc([p.direccion,p.ciudad].filter(Boolean).join(', '))+'</div>'
-      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div>'+(p.activa&&!p.n_equipo?'<div class="falta">Faltan fotos de equipos</div>':'')
+      +'<div class="meta">'+esc(p.activa?lineaRuta(p):'Inactiva desde '+(fechaIso(p.inactiva_desde)||'antes'))+'</div>'+(p.activa?tagFil(p.id):'')+(p.activa&&!p.n_equipo?'<div class="falta">Faltan fotos de equipos</div>':'')
       +'<div class="acc"><button data-t="info">Información</button><button data-t="plan">Plan</button><button data-t="hist">Historial</button></div></div></div>';
   }).join(''):'<div class="vacio">'+(Q?'No hay piscinas que coincidan con "'+esc(Q)+'".':'No hay piscinas en esta lista.')+'</div>';
   document.querySelectorAll('#lista .card').forEach(function(c){c.onclick=function(ev){var t=ev.target.closest('button');abrir(c.dataset.id,t?t.dataset.t:'info')}});
@@ -194,7 +211,7 @@ function pintarLista(){
 async function abrir(id,tab){
   if(tab)TAB=tab;
   FICHA={cargando:true};pintarFicha();window.scrollTo(0,0);
-  try{FICHA=await rpc('rutas_admin_ficha',{p_piscina:id})}catch(e){FICHA={error:e.message}}
+  try{FICHA=await rpc('rutas_admin_ficha',{p_piscina:id});try{FICHA.lavados=await rpc('rutas_admin_filtro_lavados',{p_piscina:id})||[]}catch(x){FICHA.lavados=[]}}catch(e){FICHA={error:e.message}}
   pintarFicha();
 }
 function cerrarFicha(){FICHA=null;EDF=null;pintar()}
@@ -237,6 +254,7 @@ function pintarFicha(){
   contacto+='<div class="sec"><h3>Equipos de la piscina ('+feq.length+')</h3>'+(feq.length?'<div class="sub">Se toman una sola vez, o cuando se cambian los equipos.</div>':'<div class="faltab"><b>Faltan las fotos de los equipos</b><br>Bomba, filtro, heater, clorinador, timer. Se toman una sola vez.</div>')
     +(feq.length?'<div class="eq">'+feq.map(function(u,i){return '<div class="ft"><img src="'+esc(u)+'" data-src="'+esc(u)+'"><button class="x" data-i="'+i+'" aria-label="Quitar">×</button></div>'}).join('')+'</div>':'')
     +'<button class="btn" id="addeq">Agregar foto de equipo</button><input type="file" id="feq" accept="image/*" multiple style="display:none"><div class="err" id="eqer"></div></div>';
+  pisc+=bloqueFil(f);
   var vis=f.visitas||[], hechas=vis.filter(function(v){return v.estado==='cerrada'});
   var hist='<div class="sec"><h3>Historial de visitas ('+hechas.length+' hechas)</h3>'
     +(vis.length?vis.map(function(v){
