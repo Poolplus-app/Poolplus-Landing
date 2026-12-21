@@ -2627,5 +2627,539 @@ async function pgSalir(){
   setInterval(function(){ psCargar(true); }, 600000);
 })();
 </script>
+<!-- 21 dic 2026: buscador único de piscinas. Bloque aditivo: junta clientes, cartera, suscripciones, visitas y TotalPlan. Solo lee. -->
+<style>
+  #bpz{position:sticky;top:0;z-index:150;background:var(--bg);padding:14px 28px 10px;border-bottom:1px solid var(--border)}
+  #bpz .caja{display:flex;gap:8px;max-width:820px}
+  #bpz input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;outline:none}
+  #bpz input:focus{border-color:#1E88C8!important;box-shadow:0 0 0 3px #1E88C826}
+  #bpzRes{max-width:820px;max-height:calc(100vh - 110px);overflow-y:auto}
+  .bpzL .cta{font-size:12.5px;color:var(--muted);padding:10px 2px 6px}
+  .bpzL .f{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+  .bpzL .f.off{opacity:.65}
+  .bpzL .cab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .bpzL .dir{font-size:16px;font-weight:700;color:var(--text)}
+  .bpzL .cli{font-size:14px;margin-top:2px;color:var(--text)}
+  .bpzL .chip{font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap;background:#E8F4FB;color:#1E88C8}
+  .bpzL .chip.tp{background:#1F2A7A14;color:#1F2A7A}
+  .bpzL .acc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .bpzL .acc a{font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;padding:9px 14px;background:#fff;border:1px solid var(--border);color:#334155}
+  .bpzL .acc a.tel{background:#1E88C8;border-color:#1E88C8;color:#fff}
+  .bpzL .d{font-size:13px;color:var(--text);margin-top:4px;overflow-wrap:anywhere}
+  .bpzL .d span{color:var(--muted)}
+  .bpzL .nota{font-size:13px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+  @media(max-width:760px){ #bpz{padding:10px 12px 8px} .bpzL .fot{grid-template-columns:1fr 1fr} .bpzL .tabs button{flex:1 1 auto} }
+  .bpzL .eq{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .bpzL .eq small{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+  .bpzL .eq .par{display:flex;gap:16px} .bpzL .eq .par > div{flex:1;min-width:0}
+  .bpzL .eq .par b{font-size:16px;overflow-wrap:anywhere}
+  .bpzL .eq .des{font-size:13px;color:var(--muted);margin-top:6px}
+  .bpzL .eq .ant{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:1.45}
+  .bpzL .eq .ant div{margin-top:6px} .bpzL .eq .ant span{color:var(--muted);font-size:13px}
+  .bpzL .tabs{display:flex;border-bottom:1px solid var(--border);margin:4px 0 10px}
+  .bpzL .tabs button{flex:1;min-height:44px;border:0;border-bottom:3px solid transparent;background:none;font:600 14px 'DM Sans',sans-serif;color:#64748b;cursor:pointer;padding:0 4px;white-space:nowrap}
+  .bpzL .tabs button[aria-selected=true]{color:#1E88C8;border-bottom-color:#1E88C8}
+  .bpzL .res{background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+  .bpzL .mes{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 4px}
+  .bpzL .mes::first-letter{text-transform:uppercase}
+  .bpzL .vis{border-top:1px solid var(--border)}
+  .bpzL .vis summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-size:14px}
+  .bpzL .vis summary::-webkit-details-marker{display:none}
+  .bpzL .vis .fe{font-weight:700;flex:none;width:96px}
+  .bpzL .vis .te{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bpzL .vis .es{font-size:12px;font-weight:700;color:#15803D;flex:none}
+  .bpzL .vis .es.can{color:#64748b} .bpzL .vis .es.nov{color:#B45309}
+  .bpzL .vis[open] summary{color:#1E88C8}
+  .bpzL .det{padding:0 0 14px}
+  .bpzL .fot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .bpzL .fot figure{margin:0} .bpzL .fot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;background:var(--surface2)}
+  .bpzL .fot figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+  .bpzL .v{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px}
+  .bpzL .v img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block;background:var(--surface2)}
+  .bpzL .v small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+</style>
+<script>
+(function(){
+  var cont = document.getElementById('content'); if (!cont) return;
+  var caja = document.createElement('div'); caja.id = 'bpz';
+  caja.innerHTML = '<div class="caja"><input id="bpzIn" type="search" autocomplete="off" aria-label="Buscar piscina" placeholder="Buscar: dirección, teléfono, nombre, correo, notas..."></div><div id="bpzRes" class="bpzL"></div>';
+  cont.prepend(caja);
+  // #content tenía overflow:auto y eso impide que la barra quede fija arriba
+  cont.style.overflow = 'visible'; cont.style.minWidth = '0';
+
+  var inp = document.getElementById('bpzIn'), res = document.getElementById('bpzRes');
+  var CALIF = {}, FICHAS = null, FALLAS = [], cargadoAt = 0, cargando = null;
+  var DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  var CALLE = {avenue:'ave',av:'ave',street:'st',terrace:'ter',terr:'ter',court:'ct',drive:'dr',road:'rd',lane:'ln',place:'pl',circle:'cir',boulevard:'blvd',north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw'};
+
+  function esc(t){ return String(t == null ? '' : t).replace(/[<>&"']/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function norm(t){
+    return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\b([nsew])\.\s?([ew])\.?(?=\s|$)/g, '$1$2').replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\b(\d+) (nd|th)\b/g, '$1').trim().split(' ')
+      .map(function(p){ return (Object.prototype.hasOwnProperty.call(CALLE, p) && CALLE[p]) || p.replace(/^(\d+)(st|nd|rd|th)$/, '$1'); }).filter(Boolean).join(' ');
+  }
+  function digitos(t){ return String(t || '').replace(/\D/g, ''); }
+  function llave(dir){
+    var p = norm(dir).split(' ');
+    if (!/^\d/.test(p[0] || '')) return norm(dir);
+    var n = /^(n|s|e|w|ne|nw|se|sw)$/.test(p[1] || '') ? 3 : 2;
+    if (/^\d+$/.test(p[n - 1] || '')) n++;   // en calles numeradas, "17 ave" y "17 st" son distintas
+    return p.slice(0, n).join(' ');
+  }
+  function diaDe(v){
+    var s = String(v || ''), d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T12:00:00Z' : s);
+    if (isNaN(d)) return '';
+    var n = d.toLocaleDateString('es-US', {weekday:'long', timeZone: s.length === 10 ? 'UTC' : 'America/New_York'});
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  }
+  function masComun(l){
+    var c = {}, m = ''; l.filter(Boolean).forEach(function(x){ c[x] = (c[x] || 0) + 1; if (!m || c[x] > c[m]) m = x; }); return m;
+  }
+  function hoyNY(){ return new Date().toLocaleDateString('en-CA', {timeZone:'America/New_York'}); }
+  function fecha(v){
+    if (!v) return '';
+    var s = String(v), d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T12:00:00Z') : new Date(s);
+    return isNaN(d) ? s : d.toLocaleDateString('es-US', {weekday:'short', day:'numeric', month:'short', timeZone: s.length === 10 ? 'UTC' : 'America/New_York'});
+  }
+  function url(u){ return /^https:\/\//i.test(String(u || '')) ? String(u) : ''; }
+
+  // Trae la tabla completa aunque pase de mil filas
+  async function todo(tabla, cols, orden){
+    var out = [], de = 0;
+    while (true) {
+      var r = await sb.from(tabla).select(cols).order(orden || 'id').range(de, de + 999);
+      if (r.error) throw r.error;
+      out = out.concat(r.data || []);
+      if ((r.data || []).length < 1000) return out;
+      de += 1000;
+    }
+  }
+  async function totalplan(){
+    var e = await sb.rpc('rutas_admin_empresas'); if (e.error) throw e.error;
+    var out = [];
+    for (var i = 0; i < (e.data || []).length; i++) {
+      var r = await sb.rpc('rutas_admin_piscinas', {p_empresa: e.data[i].id}); if (r.error) throw r.error;
+      (r.data || []).forEach(function(p){ out.push(Object.assign({empresa: e.data[i].nombre}, p)); });
+    }
+    return out;
+  }
+
+  function armar(cli, car, sus, vis, tp, aba){
+    var mapa = {}, hoy = hoyNY();
+    // Un registro con varias direcciones juntas ("A | B | C") cuenta para cada una de sus piscinas
+    function abrir(l){
+      return l.reduce(function(o, x){
+        var ds = String(x.address || '').split('|').map(function(d){ return d.trim(); }).filter(Boolean);
+        return o.concat(ds.length > 1 ? ds.map(function(d){ return Object.assign({}, x, {address:d, id:x.id + d}); }) : [x]);
+      }, []);
+    }
+    cli = abrir(cli); car = abrir(car); sus = abrir(sus); vis = abrir(vis);
+    function ficha(dir, id){
+      var k = dir ? 'd:' + llave(dir) : 'i:' + id;
+      return mapa[k] || (mapa[k] = {empresa:'PoolPlus', nombre:'', dir:'', ciudad:'', zip:'', tel:'', email:'', tec:'', dia:'', notas:[], visitas:[], tels:[], nombres:[], correos:[], ids:[], hitos:[], estado:'', activa:null});
+    }
+    function sumar(l, v, clave){ if (v && clave(v) && !l.some(function(o){ return clave(o) === clave(v); })) l.push(String(v)); }
+    function poner(f, x){
+      f.nombre = f.nombre || x.full_name || ''; f.dir = f.dir || x.address || ''; f.ciudad = f.ciudad || x.city || '';
+      f.zip = f.zip || x.zip || x.zip_code || ''; f.tel = f.tel || x.phone || ''; f.email = f.email || x.email || ''; f.tam = f.tam || x.pool_size || '';
+      // Ningún dato se pierde al unir: los alternos también se buscan y se muestran
+      sumar(f.tels, x.phone, function(v){ return digitos(v).slice(-10); }); sumar(f.nombres, x.full_name, norm); sumar(f.correos, x.email, norm);
+    }
+    // El orden importa: manda la cartera activa, luego la suscripción, el cliente y por último las visitas
+    car.filter(function(x){ return x.estado !== 'descartado'; }).forEach(function(x){
+      var f = ficha(x.address, x.id); poner(f, x);
+      f.tec = f.tec || x.technician || ''; f.dia = f.dia || x.service_day || '';
+      if (x.notes) f.notas.push(x.notes);
+      if (f.precio == null) f.precio = x.monthly_price;
+      f.hitos.push({cuando:x.created_at, t:'Entró por la cartera', d:x.monthly_price != null ? '$' + x.monthly_price + ' al mes' : ''});
+      if (x.activado_at) f.hitos.push({cuando:x.activado_at, t:'Dejó su medio de pago', d:''});
+      f.activa = true; f.estado = x.estado === 'activo' ? 'Activo' : 'Esperando tarjeta';
+    });
+    sus.slice().sort(function(a, b){ return (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1); }).forEach(function(x){
+      var f = ficha(x.address, x.id); poner(f, x);
+      f.tec = f.tec || x.assigned_technician || '';
+      if (f.precio == null && x.status !== 'canceled') f.precio = x.monthly_price;
+      if (!f.plan && x.status !== 'canceled') f.plan = x.plan_type === 'annual' ? 'Anual' : 'Mensual';
+      f.hitos.push({cuando:x.created_at, t:'Empezó su plan ' + (x.plan_type === 'annual' ? 'anual' : 'mensual'), d:x.monthly_price != null ? '$' + x.monthly_price + ' al mes' : ''});
+      if (!f.dia && x.service_weekday != null) f.dia = DIAS[x.service_weekday] || '';
+      if (f.sub) return;
+      f.sub = x.status;
+      if (f.activa === null) { f.activa = x.status !== 'canceled'; f.estado = f.activa ? 'Activo' : 'Suscripción cancelada'; }
+    });
+    cli.forEach(function(x){
+      var f = ficha(x.address, x.id); poner(f, x); f.ids.push(x.id);
+      f.hitos.push({cuando:x.created_at, t:'Quedó registrado como cliente', d:{llamada:'Llegó por llamada', web:'Llegó por la página'}[x.source] || ''});
+      if (x.notes) f.notas.push(x.notes);
+      if (f.activa === null) { f.activa = x.status !== 'inactivo'; f.estado = {activo:'Activo', inactivo:'Inactivo'}[x.status] || 'Prospecto'; }
+    });
+    vis.forEach(function(x){
+      var f = ficha(x.address, x.client_id || x.id); poner(f, x); f.visitas.push(x);
+    });
+    // Lo descartado solo aparece si esa piscina no está en ningún otro lado
+    car.filter(function(x){ return x.estado === 'descartado'; }).forEach(function(x){
+      var f = ficha(x.address, x.id); if (f.activa !== null) return;
+      poner(f, x); f.activa = false; f.estado = 'Descartado';
+    });
+    // Quien abrió el pago y no lo terminó: solo si no está ya guardado con ese correo o esa dirección
+    var correos = Object.create(null); Object.keys(mapa).forEach(function(k){ if (mapa[k].email) correos[mapa[k].email.toLowerCase().trim()] = 1; });
+    aba.forEach(function(x){
+      var c = String(x.email || '').toLowerCase().trim();
+      if (c && correos[c]) return;
+      if (!(x.nombre || x.telefono || c || x.direccion)) return;
+      var f = ficha(x.direccion, 'a' + (c || digitos(x.telefono) || x.session_id)); if (f.activa !== null) return;
+      poner(f, {full_name:x.nombre, phone:x.telefono, email:x.email, address:x.direccion});
+      if (x.nota && f.notas.indexOf(x.nota) < 0) f.notas.push(x.nota);
+      f.activa = true; f.estado = 'Pago sin terminar'; f.lead = true; if (c) correos[c] = 1;
+    });
+    var lista = Object.keys(mapa).map(function(k){
+      var f = mapa[k];
+      var viva = f.visitas.filter(function(v){ return !v.completed_at && !/cancel/i.test(v.status || '') && !v.cancel_resuelto_at; });
+      f.prox = viva.filter(function(v){ return String(v.service_date || '').slice(0, 10) >= hoy; }).sort(function(a, b){ return String(a.service_date).localeCompare(String(b.service_date)); })[0] || null;
+      f.ult = f.visitas.filter(function(v){ return v.completed_at; }).sort(function(a, b){ return String(b.completed_at).localeCompare(String(a.completed_at)); })[0] || null;
+      if (f.prox && f.prox.assigned_technician) f.tec = f.prox.assigned_technician;   // quien va ahora, aunque la ficha diga otro
+      // El día sale de las visitas programadas (el que más se repite); si no hay, del que dice la ficha
+      var fut = viva.filter(function(v){ return String(v.service_date || '').slice(0, 10) >= hoy; });
+      if (fut.length) f.dia = masComun(fut.map(function(v){ return diaDe(v.service_date); })) || f.dia;
+      if (!f.tec && f.ult) f.tec = f.ult.assigned_technician || '';
+      f.notas = f.notas.filter(function(n, i, a){ return a.indexOf(n) === i; });
+      if (f.activa === null) f.activa = true;
+      return f;
+    });
+    tp.forEach(function(p){
+      lista.push({empresa:p.empresa || 'TotalPlan', tp:true, tpId:p.id, frec:p.frecuencia || '', nombre:p.nombre || '', dir:p.direccion || '', ciudad:p.ciudad || '', zip:p.zip || '', tel:p.telefono || '', email:p.email || '',
+        tec:p.tecnico || '', dia:p.dia != null ? DIAS[p.dia] : '', notas:[], visitas:[], tels:p.telefono ? [p.telefono] : [], nombres:[], correos:[], ids:[], hitos:[], prox:null, ult:null, ultTxt:p.ultima, activa:p.activa !== false, estado:p.activa !== false ? 'Activo' : 'Inactivo'});
+    });
+    lista.forEach(function(f, i){
+      f._i = i;
+      f._dir = norm([f.dir, f.ciudad, f.zip].join(' ')); f._num = f._dir.split(' ')[0];
+      f._txt = [f._dir, norm(f.nombre), norm(f.nombres.join(' ')), norm(f.email), norm(f.correos.join(' ')), norm(f.tec), norm(f.dia), norm(f.notas.join(' ')), norm(f.tp ? 'totalplan' : 'poolplus')].join(' ');
+      f._tel = f.tels.map(digitos).join(' ');
+    });
+    return lista;
+  }
+
+  function cargar(){
+    if (cargando) return cargando;
+    cargando = (async function(){
+      var pedidos = [
+        ['clientes', todo('clients', 'id,full_name,phone,email,address,city,zip,status,notes,source,created_at,pool_size')],
+        ['cartera', todo('cartera_altas', 'id,full_name,phone,email,address,city,zip,service_day,technician,notes,estado,monthly_price,created_at,activado_at,pool_size')],
+        ['suscripciones', todo('subscriptions', 'id,full_name,phone,email,address,city,zip,status,assigned_technician,service_weekday,plan_type,monthly_price,created_at')],
+        ['visitas', todo('booking_requests', 'id,client_id,full_name,phone,email,address,city,zip,zip_code,status,service_date,completed_at,assigned_technician,photo_url,cancel_resuelto_at,created_at,service,service_label,novedad_tipo,novedad_nota,novedad_foto_url,visita_tareas,visita_lecturas,visita_quimicos,visita_nota,visita_foto_filtro')],
+        ['TotalPlan', totalplan()],
+        ['pagos sin terminar', todo('aviso_abandono', 'session_id,email,nombre,telefono,direccion,nota', 'session_id')],
+        ['calificaciones', todo('ratings', '*')]
+      ];
+      var r = await Promise.allSettled(pedidos.map(function(p){ return p[1]; }));
+      FALLAS = pedidos.filter(function(p, i){ return r[i].status === 'rejected'; }).map(function(p){ return p[0]; });
+      var d = r.map(function(x){ return x.status === 'fulfilled' ? x.value : []; });
+      CALIF = {}; d[6].forEach(function(c){ CALIF[c.booking_id] = c; });
+      FICHAS = armar(d[0], d[1], d[2], d[3], d[4], d[5]);
+      cargadoAt = FALLAS.length ? 0 : Date.now();
+    })().finally(function(){ cargando = null; });
+    return cargando;
+  }
+
+  function buscar(q){
+    var n = norm(q), pal = n.split(' ').filter(Boolean), dig = digitos(q);
+    var soloTel = /^[\d\s()+.\-]+$/.test(q) && dig.length >= 3;
+    if (dig.length === 11 && dig[0] === '1') dig = dig.slice(1);
+    return FICHAS.map(function(f){
+      var pts = 0;
+      if (pal.length && pal.every(function(p){ return f._txt.indexOf(p) >= 0; })) {
+        pts = 10;
+        if (f._num === pal[0]) pts = 100; else if (/^\d/.test(pal[0]) && f._num.indexOf(pal[0]) === 0) pts = 60;
+        if (f._dir.indexOf(n) === 0) pts += 20;
+      }
+      if (soloTel && f._tel.indexOf(dig) >= 0) pts = Math.max(pts, dig.length >= 7 ? 90 : 5);
+      return {f:f, p:pts + (pts && f.activa ? 3 : 0)};
+    }).filter(function(x){ return x.p > 0; }).sort(function(a, b){ return b.p - a.p || a.f._dir.localeCompare(b.f._dir, 'es', {numeric:true}); }).map(function(x){ return x.f; });
+  }
+
+  function dato(t, v){ return v ? '<div class="d"><span>' + t + ':</span> ' + v + '</div>' : ''; }
+  // Quién atiende la piscina, qué día, y quién la atendió antes
+  function equipo(f){
+    if (f.lead) return '';
+    var tramos = [];
+    f.visitas.filter(function(v){ return v.completed_at && v.assigned_technician; }).sort(function(a, b){ return String(a.completed_at).localeCompare(String(b.completed_at)); }).forEach(function(v){
+      var u = tramos[tramos.length - 1];
+      if (!u || norm(u.tec) !== norm(v.assigned_technician)) tramos.push(u = {tec:v.assigned_technician, v:[]});
+      u.v.push(v);
+    });
+    var u = tramos[tramos.length - 1], desde = '';
+    if (u && norm(u.tec) === norm(f.tec)) { tramos.pop(); if (tramos.length) desde = 'Desde el ' + fecha(u.v[0].completed_at); }
+    else if (u && f.tec) desde = 'Todavía no ha hecho su primera visita aquí';
+    var dia = f.dia ? f.dia.charAt(0).toUpperCase() + f.dia.slice(1) : 'Sin día';
+    return '<div class="eq"><div class="par"><div><small>Técnico asignado</small><b>' + esc(f.tec || 'Sin técnico') + '</b></div><div><small>Día de servicio</small><b>' + esc(dia) + '</b></div></div>'
+      + (desde ? '<div class="des">' + esc(desde) + '</div>' : '')
+      + (tramos.length ? '<div class="ant"><small>Antes la atendió</small>' + tramos.reverse().map(function(t){
+          var a = fecha(t.v[0].completed_at), z = fecha(t.v[t.v.length - 1].completed_at);
+          return '<div><b>' + esc(t.tec) + '</b> · ' + esc(masComun(t.v.map(function(v){ return diaDe(v.completed_at); }))) + '<br><span>' + esc(a === z ? a : a + ' a ' + z) + ' · ' + t.v.length + (t.v.length === 1 ? ' visita' : ' visitas') + '</span></div>';
+        }).join('') + '</div>' : (f.visitas.some(function(v){ return v.completed_at; }) ? '<div class="des">No ha cambiado de técnico</div>' : '')) + '</div>';
+  }
+  var NOV = {equipo:'Equipo dañado', agua_verde:'Agua verde', sedimento:'Sedimento fino', acid_wash:'Necesita acid wash'};
+  function ms(x){ return new Date(/^\d{4}-\d{2}-\d{2}$/.test(x) ? x + 'T12:00:00Z' : x).getTime() || 0; }
+  function mesDe(x){ return new Date(ms(x)).toLocaleDateString('es-US', {month:'long', year:'numeric', timeZone:'America/New_York'}); }
+  function hora(x){ return String(x).length > 10 ? new Date(x).toLocaleTimeString('es-US', {hour:'numeric', minute:'2-digit', timeZone:'America/New_York'}) : ''; }
+  function valores(o){
+    if (!o) return '';
+    if (Array.isArray(o)) return o.map(function(x){ return x && typeof x === 'object' ? valores(x) : String(x); }).filter(Boolean).join(', ');
+    if (typeof o === 'object') return Object.keys(o).filter(function(k){ return o[k] != null && o[k] !== ''; }).map(function(k){ return k.replace(/_/g, ' ') + ': ' + (typeof o[k] === 'object' ? valores(o[k]) : o[k]); }).join(' · ');
+    return String(o);
+  }
+  function img(u, t){ u = url(u); return u ? '<figure><a href="' + esc(u) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(u) + '" alt="' + esc(t) + '"></a><figcaption>' + esc(t) + '</figcaption></figure>' : ''; }
+
+  // Pestaña Historial: una línea por visita; al tocar la fecha se abre la visita completa
+  function pHistorial(f){
+    if (f.tp && !f.det) return '<div class="d"><span>Cargando visitas…</span></div>';
+    if (f.det === 'error') return '<div class="d">No se pudieron leer las visitas de TotalPlan. Cierra y vuelve a intentar.</div>';
+    var l = f.visitas.map(function(v){
+      var can = !v.completed_at && (/cancel/i.test(v.status || '') || !!v.cancel_resuelto_at);
+      return {v:v, can:can, c:v.completed_at || (can ? v.service_date || v.cancel_resuelto_at || v.created_at : '')};
+    }).filter(function(x){ return x.c; }).sort(function(a, b){ return ms(b.c) - ms(a.c); });
+    var hechas = l.filter(function(x){ return !x.can; }), mes = '';
+    if (!l.length) return '<div class="d"><span>Todavía no tiene visitas hechas.</span></div>';
+    return '<div class="res"><b>' + hechas.length + (hechas.length === 1 ? ' visita hecha' : ' visitas hechas') + '</b>' + (hechas.length ? '<br>La primera fue el ' + esc(fecha(hechas[hechas.length - 1].c)) : '') + '</div>'
+      + l.map(function(x, n){
+        var v = x.v, m = mesDe(x.c), h = '', cal = CALIF[v.id], nov = !!(v.novedad_tipo || v.novedad_nota);
+        if (m !== mes) { mes = m; h = '<div class="mes">' + esc(m) + '</div>'; }
+        var fotos = (v.fotos || [v.photo_url]).map(function(u){ return img(u, 'Foto de la visita'); }).join('') + img(v.novedad_foto_url, 'Novedad') + img(v.visita_foto_filtro, 'Filtro');
+        return h + '<details class="vis"' + (n ? '' : ' open') + '><summary><span class="fe">' + esc(fecha(x.c)) + '</span><span class="te">' + esc(v.assigned_technician || 'Sin técnico') + '</span><span class="es' + (x.can ? ' can' : nov ? ' nov' : '') + '">' + (x.can ? 'Cancelada' : nov ? 'Novedad' : 'Hecha') + '</span></summary><div class="det">'
+          + (x.can ? '' : dato('Cerrada', esc(hora(x.c))))
+          + dato('Servicio', esc(v.service_label || v.service))
+          + dato('Novedad', nov ? esc([NOV[v.novedad_tipo] || String(v.novedad_tipo || '').replace(/_/g, ' '), v.novedad_nota].filter(Boolean).join(' · ')) : '')
+          + dato('Tareas', esc(valores(v.visita_tareas))) + dato('Lecturas', esc(valores(v.visita_lecturas))) + dato('Químicos', esc(valores(v.visita_quimicos))) + dato('Nota', esc(v.visita_nota))
+          + dato('Calificación del cliente', x.can ? '' : cal && cal.rating != null ? esc(cal.rating + ' de 5' + (cal.comment ? ' · ' + cal.comment : '')) : 'sin calificar')
+          + (fotos ? '<div class="fot">' + fotos + '</div>' : (x.can ? '' : '<div class="d"><span>Sin foto</span></div>')) + '</div></details>';
+      }).join('');
+  }
+  // Pestaña Fotos: todas las fotos de la piscina, de la más reciente a la más antigua
+  function pFotos(f){
+    if (f.tp && !f.det) return '<div class="d"><span>Cargando fotos…</span></div>';
+    if (f.det === 'error') return '<div class="d">No se pudieron leer las fotos de TotalPlan. Cierra y vuelve a intentar.</div>';
+    var g = f.visitas.filter(function(v){ return v.completed_at; }).sort(function(a, b){ return ms(b.completed_at) - ms(a.completed_at); }).map(function(v){
+      var d = fecha(v.completed_at);
+      return (v.fotos || [v.photo_url]).map(function(u){ return img(u, d); }).join('') + img(v.novedad_foto_url, d + ' · Novedad') + img(v.visita_foto_filtro, d + ' · Filtro');
+    }).join('');
+    var eq = (f.equipos || []).map(function(u){ return img(u, 'Equipo'); }).join('');
+    return (eq ? '<div class="mes">Equipos</div><div class="fot">' + eq + '</div>' : '') + (g ? (eq ? '<div class="mes">Visitas</div>' : '') + '<div class="fot">' + g + '</div>' : '') || '<div class="d"><span>Todavía no hay fotos.</span></div>';
+  }
+  // Pestaña Plan: precio, estado y los momentos importantes de la relación
+  function pPlan(f){
+    var pago = {past_due:'Pago atrasado', unpaid:'Sin pagar', paused_payment:'En pausa por pago'}[f.sub];
+    var h = f.hitos.filter(function(x){ return x.cuando; }).sort(function(a, b){ return ms(b.cuando) - ms(a.cuando); });
+    var FR = {semanal:'Semanal', quincenal:'Quincenal', mensual:'Mensual'};
+    return dato('Estado', esc(f.estado) + (pago ? ' · <b style="color:#B91C1C">' + pago + '</b>' : ''))
+      + dato('Plan', esc(f.plan)) + dato('Frecuencia', esc(FR[f.frec] || f.frec))
+      + dato('Precio', f.precio != null ? '$' + esc(Number(f.precio).toLocaleString('en-US')) + ' al mes' : '')
+      + dato('Con nosotros desde', h.length ? esc(new Date(ms(h[h.length - 1].cuando)).toLocaleDateString('es-US', {day:'numeric', month:'long', year:'numeric', timeZone:'America/New_York'})) : '')
+      + (h.length ? '<div class="mes">Su recorrido</div>' + h.map(function(x){ return '<div class="v"><div>' + esc(x.t) + '<small>' + esc([fecha(x.cuando), x.d].filter(Boolean).join(' · ')) + '</small></div></div>'; }).join('') : '');
+  }
+  function pInfo(f){
+    var eq = (f.equipos || []).map(function(u){ return img(u, 'Equipo'); }).join('');
+    return (f.notas.length ? '<div class="nota">' + esc(f.notas.join('\n')) + '</div>' : '')
+      + equipo(f)
+      + (f._tel ? '' : dato('Teléfono', 'no está guardado')) + dato('Correo', esc(f.email))
+      + dato('También figura', esc(f.nombres.slice(1).concat(f.tels.slice(1), f.correos.slice(1)).join(' · ')))
+      + dato('Próxima visita', f.prox ? esc(fecha(String(f.prox.service_date).slice(0, 10))) : '')
+      + dato('Última visita', f.ult ? esc(fecha(f.ult.completed_at)) + ' · ' + esc(f.ult.assigned_technician || '') : (f.ultTxt ? esc(fecha(f.ultTxt)) : ''))
+      + dato('Tamaño', esc({small:'Compacta', medium:'Estándar', large:'Grande', xl:'XL o comercial'}[f.tam] || f.tam)) + dato('Estado', esc(f.estado)) + (eq ? '<div class="mes">Equipos de la piscina</div><div class="fot">' + eq + '</div>' : '');
+  }
+  function pinta(f){
+    var dir = [f.dir, f.ciudad, f.zip].filter(Boolean).join(', '), tel = digitos(f.tel), tab = f._tab || 'info';
+    return '<div class="f' + (f.activa ? '' : ' off') + '" data-i="' + f._i + '"><div class="cab"><div><div class="dir">' + esc(dir || 'Sin dirección') + '</div><div class="cli">' + esc(f.nombre || 'Sin nombre') + '</div></div>'
+      + '<span class="chip' + (f.tp ? ' tp' : '') + '">' + esc(f.tp ? 'TotalPlan' : 'PoolPlus') + '</span></div>'
+      + '<div class="acc">' + (tel ? '<a class="tel" href="tel:' + tel + '">Llamar ' + esc(f.tel) + '</a><a href="sms:' + tel + '">Mensaje</a>' : '')
+      + (dir ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Mapa</a>' : '') + '</div>'
+      + '<div class="tabs" role="tablist">' + [['info', 'Información'], ['plan', 'Plan'], ['hist', 'Historial'], ['fotos', 'Fotos']].map(function(t){ return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="pan">' + (tab === 'plan' ? pPlan(f) : tab === 'hist' ? pHistorial(f) : tab === 'fotos' ? pFotos(f) : pInfo(f)) + '</div></div>';
+  }
+  // Las piscinas de TotalPlan traen su detalle (visitas, fotos, nota fija, equipos) cuando se abren
+  async function detalle(f){
+    if (!f.tp || (f.det && f.det !== 'error') || f._pide) return;
+    f._pide = true;
+    try {
+      var r = await sb.rpc('rutas_admin_ficha', {p_piscina:f.tpId}); if (r.error) throw r.error;
+      var d = Array.isArray(r.data) ? r.data[0] : r.data; if (!d) throw new Error('vacío');
+      f.precio = d.precio; f.equipos = d.fotos_equipo || []; f.notas = d.nota_fija ? [d.nota_fija] : [];
+      f.hitos = d.creada ? [{cuando:d.creada, t:'Quedó registrada en el sistema', d:''}] : [];
+      f.visitas = (d.visitas || []).map(function(v){
+        return {id:'', completed_at:v.estado === 'cerrada' ? (v.cerrada_at || v.fecha) : null, service_date:v.fecha, status:v.estado, assigned_technician:v.tecnico, fotos:v.fotos || [], visita_nota:v.nota};
+      });
+      f.visitas.forEach(function(v){ if (!v.completed_at && v.status !== 'pendiente') v.status = 'cancelada'; });
+      f.prox = f.visitas.filter(function(v){ return v.status === 'pendiente' && String(v.service_date) >= hoyNY(); }).sort(function(a, b){ return String(a.service_date).localeCompare(String(b.service_date)); })[0] || null;
+      f.det = true;
+    } catch(e) { f.det = 'error'; }
+    f._pide = false; repinta(f);
+  }
+  function repinta(f){ document.querySelectorAll('.bpzL .f[data-i="' + f._i + '"]').forEach(function(n){ if (FICHAS[f._i] === f) n.outerHTML = pinta(f); }); }
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('.bpzL .tabs button'); if (!b) return;
+    var f = FICHAS[+b.closest('.f').dataset.i]; if (!f) return;
+    f._tab = b.dataset.tab; repinta(f); detalle(f);
+  });
+  var qUlt = '';
+  function mostrar(){
+    var q = inp.value.trim();
+    if (q !== qUlt) { qUlt = q; (FICHAS || []).forEach(function(f){ f._tab = 'info'; }); }
+    if (q.length < 2) { res.innerHTML = ''; return; }
+    if (!FICHAS) { res.innerHTML = '<div class="cta">Buscando…</div>'; return; }
+    var l = buscar(q);
+    res.innerHTML = '<div class="cta">' + (l.length ? l.length + (l.length === 1 ? ' resultado' : ' resultados') + (l.length > 15 ? ', se muestran los primeros 15' : '') : 'No hay nada guardado con "' + esc(q) + '".')
+      + (FALLAS.length ? ' <b style="color:#B91C1C">No se pudo leer: ' + esc(FALLAS.join(', ')) + '. El resultado puede estar incompleto.</b>' : '') + '</div>' + l.slice(0, 15).map(pinta).join('');
+    if (l.length <= 3) l.forEach(detalle);
+  }
+  async function pedir(){
+    mostrar();
+    if (!FICHAS || Date.now() - cargadoAt > 120000) { await cargar(); mostrar(); }
+  }
+  var t; inp.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(pedir, 150); });
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Escape') { inp.value = ''; mostrar(); } });
+  // Al cambiar de sección se cierra el resultado
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.addEventListener('click', function(){ inp.value = ''; mostrar(); }); });
+  // El buscador viejo de Clientes: si ahí no aparece, lo busca en todas las piscinas
+  var filtroViejo = window.filterClients, tv;
+  window.filterClients = function(v){
+    filtroViejo(v); clearTimeout(tv);
+    tv = setTimeout(function(){
+      var vacio = String(v).trim().length >= 2 && !document.querySelector('#clients-tbody tr');
+      if (vacio) { inp.value = v; pedir(); } else if (inp.value) { inp.value = ''; mostrar(); }
+    }, 250);
+  };
+  window.bpzFicha = async function(id){
+    if (!FICHAS || Date.now() - cargadoAt > 120000) await cargar();
+    var f = FICHAS.find(function(x){ return x.ids.indexOf(id) >= 0; });
+    if (f) f._tab = 'info';
+    return f ? pinta(f) : '';
+  };
+  window.bpzProbar = {buscar:async function(q){ await cargar(); return buscar(q); }, fallas:function(){ return FALLAS; }, total:function(){ return FICHAS.length; }};
+})();
+</script>
+<!-- 21 dic 2026: versión para celular. Solo actúa en pantallas de hasta 760 px; en el computador no cambia nada. -->
+<style>
+  #ppBarra,#ppFicha{display:none}
+  @media(max-width:760px){
+    html,body{overflow-x:clip;max-width:100vw}
+    /* el menú deja de ocupar una franja a la izquierda: se abre desde "Más" */
+    #sidebar{width:264px!important;transform:translateX(-105%);transition:transform .2s!important;padding:14px 10px 90px!important}
+    #sidebar.abierto{width:264px!important;transform:none}
+    #menuToggle{display:none!important}
+    #content{margin-left:0!important;width:100%;padding-bottom:78px}
+    .page{padding:16px 14px}
+    #ppBarra{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:800;background:#fff;border-top:1px solid var(--border);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+    #ppBarra button{flex:1;min-width:0;min-height:52px;border:0;background:none;font:600 12px 'DM Sans',sans-serif;color:#64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+    #ppBarra button.on{color:#1E88C8}
+    #ppBarra svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    #ppCancelAviso{bottom:78px!important}
+    .toast{bottom:78px;left:14px;right:14px}
+
+    /* tablas: cada fila es una tarjeta y cada dato va debajo del otro */
+    #content .card:has(table){background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+    #content table,#content tbody{display:block!important;white-space:normal!important;overflow:visible!important;width:100%}
+    #content thead{display:none!important}
+    #content tbody tr{display:block;background:#fff;border:1px solid var(--border)!important;border-radius:14px;padding:14px;margin-bottom:12px}
+    #content tbody td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0!important;border:0!important;font-size:14px!important;white-space:normal!important;overflow-wrap:anywhere;text-align:right}
+    #content tbody tr:hover td{background:none}
+    #content tbody td[data-t]::before{content:attr(data-t);color:var(--muted);font-size:13px;flex:none;text-align:left}
+    #content tbody td.pp-uno{display:block;text-align:left;padding-bottom:10px!important}
+    #content tbody td.pp-bot{display:flex;flex-wrap:wrap;gap:8px;justify-content:stretch;padding-top:10px!important}
+    #content tbody td.pp-bot .btn{flex:1;min-height:42px;margin:0!important}
+    #content tbody td.pp-nada{display:none}
+    #page-clients td.pp-uno{cursor:pointer}
+    #page-clients td.pp-uno .avatar{display:none}
+    #page-clients td.pp-uno div{font-size:14px!important}
+    #page-clients td.pp-uno > div > div > div:first-child{font-size:16px!important}
+
+    .filters{gap:8px}
+    .filters input{max-width:none!important;width:100%;min-height:44px;font-size:16px}
+    .tab-btn{min-height:40px;padding:8px 14px;font-size:13.5px}
+    input,select,textarea{font-size:16px!important;max-width:100%}
+    .btn{min-height:40px}
+    .rule-row,.price-row{flex-wrap:wrap;gap:8px}
+    .modal-overlay{padding:0;align-items:flex-end}
+    .modal-box{max-width:none;border-radius:20px 20px 0 0;max-height:92dvh}
+
+    /* buscador y ficha */
+    #bpzRes{max-height:calc(100dvh - 150px)}
+    .bpzL .dir{font-size:18px!important;line-height:1.25}
+    .bpzL .cli{font-size:16px!important}
+    .bpzL .d{font-size:15px!important;margin-top:8px!important}
+    .bpzL .acc a{flex:1;text-align:center;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:15px!important}
+    .bpzL .acc a.tel{flex-basis:100%;min-height:52px;font-size:17px!important}
+    .bpzL .nota{font-size:15px!important}
+    #ppFicha.ver{display:flex;flex-direction:column;position:fixed;inset:0;z-index:940;background:var(--bg)}
+    #ppFicha .arr{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border)}
+    #ppFicha .arr button{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:#fff;font:600 15px 'DM Sans',sans-serif;color:#334155}
+    #ppFicha .arr b{font-size:16px}
+    #ppFicha .bpzL{flex:1;overflow-y:auto;padding:14px}
+
+    /* historial: las fechas pasan arriba y el detalle queda a todo el ancho */
+    #ppHist .cuerpo{flex-direction:column}
+    #ppHist .fechas{width:100%!important;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);flex:none}
+    #ppHist .fechas button{width:auto;flex:none;border-bottom:0;border-right:1px solid var(--border)}
+  }
+</style>
+<div id="ppFicha"><div class="arr"><button type="button" onclick="ppFichaCerrar()">Volver</button><b>Ficha del cliente</b></div><div class="bpzL" id="ppFichaC"></div></div>
+<nav id="ppBarra" aria-label="Accesos del celular">
+  <button type="button" data-ir="dashboard"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button>
+  <button type="button" data-ir="reservas"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/></svg>Reservas</button>
+  <button type="button" data-ir="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M19 14c2 1 3 4 3 7"/></svg>Clientes</button>
+  <button type="button" data-ir="rutas"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/></svg>Rutas</button>
+  <button type="button" data-ir="mas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Más</button>
+</nav>
+<script>
+(function(){
+  var cel = window.matchMedia('(max-width:760px)'), side = document.getElementById('sidebar'), barra = document.getElementById('ppBarra');
+  function botonDe(id){ return Array.prototype.find.call(document.querySelectorAll('#sidebar .nav-btn'), function(b){ return (b.getAttribute('onclick') || '').indexOf("goTab('" + id + "'") >= 0; }); }
+  function marcar(){
+    var p = document.querySelector('.page.active'), id = p ? p.id.replace('page-', '') : '';
+    barra.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.ir === id); });
+  }
+  barra.addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    ev.stopPropagation();
+    if (b.dataset.ir === 'mas') { side.classList.toggle('abierto'); return; }
+    if (b.dataset.ir === 'rutas') { window.open('https://poolplus.app/rutas.html', '_blank'); return; }
+    var n = botonDe(b.dataset.ir); if (n) n.click();
+    window.scrollTo(0, 0);
+  });
+  // Pone a cada dato el título de su columna, para leerlo de arriba abajo
+  function rotular(){
+    document.querySelectorAll('#content table').forEach(function(t){
+      var tt = Array.prototype.map.call(t.querySelectorAll('thead th'), function(x){ return x.textContent.trim(); });
+      t.querySelectorAll('tbody tr').forEach(function(tr){
+        if (tr.children.length < 2) return;
+        Array.prototype.forEach.call(tr.children, function(td, i){
+          var txt = td.textContent.trim(), bot = !!td.querySelector('button') && !tt[i];
+          td.classList.toggle('pp-uno', i === 0);
+          td.classList.toggle('pp-bot', bot);
+          td.classList.toggle('pp-nada', !bot && (txt === '' || txt === '—') && !td.querySelector('button,img,input'));
+          if (i > 0 && tt[i]) td.setAttribute('data-t', tt[i]);
+        });
+      });
+    });
+    marcar();
+  }
+  var espera; new MutationObserver(function(){ clearTimeout(espera); espera = setTimeout(rotular, 60); }).observe(document.getElementById('content'), {childList:true, subtree:true});
+  new MutationObserver(marcar).observe(document.getElementById('content'), {attributes:true, attributeFilter:['class'], subtree:true});
+  rotular();
+
+  // En el celular, tocar un cliente abre su ficha completa
+  document.getElementById('page-clients').addEventListener('click', function(ev){
+    if (!cel.matches || ev.target.closest('button,a,input')) return;
+    var tr = ev.target.closest('tr'), g = tr && tr.querySelector('button[onclick^="openClientModal"]');
+    var m = g && (g.getAttribute('onclick') || '').match(/openClientModal\('([^']+)'\)/);
+    if (m) abrirFicha(m[1]);
+  });
+  async function abrirFicha(id){
+    var c = document.getElementById('ppFichaC'); c.innerHTML = '<div class="cta">Cargando…</div>'; c.scrollTop = 0;
+    document.getElementById('ppFicha').classList.add('ver');
+    var h = await window.bpzFicha(id);
+    c.innerHTML = h || '<div class="cta">No se pudo cargar la ficha de este cliente.</div>';
+  }
+  window.ppFichaCerrar = function(){ document.getElementById('ppFicha').classList.remove('ver'); };
+})();
+</script>
 </body>
 </html>
