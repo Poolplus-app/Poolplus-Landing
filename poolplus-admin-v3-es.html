@@ -1135,6 +1135,7 @@ function renderPromos(){
 }
 
 function renderPagos(){
+  if(!document.getElementById("pagos-tbody")) return; // 26 dic 2026: esa tabla ya no existe; sin esto se frenaba la carga y Aplicaciones salia vacia
   document.getElementById("pagos-tbody").innerHTML=TECHS.filter(t=>t.status==="active").map(t=>{
     const rec=Math.min(t.jobs,80);const corte=rec<=40?70:Math.round(((40*70+(rec-40)*75)/rec)*10)/10;const nivel={label:rec<=40?"Tramo 1":"Tramo 2",corte:corte,color:rec<=40?"#64748b":"#0ea5e9"};
     const stripeHtml=t.stripe?`<span style="font-size:11px;color:#10b981;font-weight:700">✅ Conectado</span>`:`<span style="font-size:11px;color:#ef4444;font-weight:700">⚠️ Sin conectar</span>`;
