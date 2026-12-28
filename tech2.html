@@ -496,6 +496,7 @@
           <div><span>Por consignarte</span><b id="dinConsignar">—</b></div>
           <div><span>Consignado</span><b id="dinConsignado">—</b></div>
         </div>
+        <p style="margin-top:8px">Aquí sale solo lo de PoolPlus. Lo de una empresa, como TotalPlan, te lo paga esa empresa.</p>
         <p id="dineroTxt" style="margin-top:8px">Cargando…</p>
         <details class="mas" id="dineroMas" style="display:none">
           <summary>Ver servicio por servicio</summary>
@@ -503,10 +504,11 @@
         </details>
       </div>
 
-      <div class="partner-card">
-        <h4>Mi Partnership</h4>
+      <div class="partner-card" id="partCard" style="display:none">
+        <h4>Mi Partnership · solo piscinas de PoolPlus</h4>
         <div class="resumen-num"><b id="partNum">—</b><span id="partTxt">piscinas recurrentes en tu ruta</span></div>
         <p id="partTramo" style="margin-top:6px"></p>
+        <p style="margin-top:6px">Las piscinas de una empresa, como TotalPlan, no cuentan aquí: esa empresa te las paga según el acuerdo que tienes con ella.</p>
         <details class="mas">
           <summary>Ver detalle</summary>
           <div>
@@ -1494,6 +1496,7 @@ async function pintarResumenPerfil(){
     const desde = sumarDias(hoyNY(), -35);
     const dirs = new Set(rutaRows.filter(r=> fechaVisita(r) && fechaVisita(r) >= desde).map(r=> normDir(r)).filter(Boolean));
     const n = dirs.size;
+    document.getElementById('partCard').style.display = n ? '' : 'none'; // 28 dic 2026: quien solo atiende piscinas de una empresa no ve los tramos de PoolPlus
     document.getElementById('partNum').textContent = n;
     document.getElementById('partTxt').textContent = n === 1 ? 'piscina recurrente en tu ruta' : 'piscinas recurrentes en tu ruta';
     document.getElementById('partTramo').innerHTML = n <= 40
